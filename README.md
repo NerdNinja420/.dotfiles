@@ -4,6 +4,8 @@ My Arch Linux setup: Hyprland configured in Lua, Catppuccin everywhere.
 
 ![Desktop](screenshots/desktop.png)
 
+## Stack
+
 | | |
 |---|---|
 | Compositor | Hyprland, hypridle, hyprlock |
