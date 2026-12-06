@@ -1,0 +1,194 @@
+{
+  "name": "neovim-codium",
+  "displayName": "editor",
+  "description": "Makes VSCodium work like Neovim; installed from ~/.config/editor by setup.mjs",
+  "publisher": "nerdninja420",
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "vscode": "^1.140.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "*"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "editor",
+      "properties": {
+        "neovim-codium.iw.always": {
+          "type": "boolean",
+          "default": false,
+          "description": "Run every Jupyter notebook in the Interactive Window: give a notebook the Interactive Window kernel when it is first shown."
+        },
+        "neovim-codium.nbvim.foldOnOpen": {
+          "type": "boolean",
+          "default": false,
+          "description": "Open a notebook with every cell's code and output folded."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "nbvim.escape",
+        "title": "nbvim: escape one focus level"
+      },
+      {
+        "command": "nbvim.enter",
+        "title": "nbvim: enter one focus level"
+      },
+      {
+        "command": "nbvim.down",
+        "title": "nbvim: next code or output / scroll down"
+      },
+      {
+        "command": "nbvim.up",
+        "title": "nbvim: previous code or output / scroll up"
+      },
+      {
+        "command": "nbvim.fold",
+        "title": "nbvim: fold or unfold the code or output j/k are on"
+      },
+      {
+        "command": "nbvim.foldAll",
+        "title": "nbvim: fold every cell's code and output"
+      },
+      {
+        "command": "nbvim.topCell",
+        "title": "nbvim: scroll the code or output j/k are on to the top"
+      },
+      {
+        "command": "nbvim.top",
+        "title": "nbvim: scroll a cell editor's line to the top"
+      },
+      {
+        "command": "nbvim.runCell",
+        "title": "Run Cell",
+        "icon": "$(play)"
+      },
+      {
+        "command": "nbvim.foldCode",
+        "title": "Fold Code",
+        "icon": "$(fold)"
+      },
+      {
+        "command": "nbvim.unfoldCode",
+        "title": "Unfold Code",
+        "icon": "$(unfold)"
+      },
+      {
+        "command": "nbvim.clearOutputs",
+        "title": "Clear Outputs",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "neotree.openAtTop",
+        "title": "neo-tree: open on the first entry"
+      },
+      {
+        "command": "neotree.openSplit",
+        "title": "neo-tree: open in a split below (args: \"right\" beside)"
+      },
+      {
+        "command": "neotree.copyPath",
+        "title": "neo-tree: copy the path"
+      },
+      {
+        "command": "neotree.details",
+        "title": "neo-tree: show the file's details"
+      },
+      {
+        "command": "lualine.mode",
+        "title": "lualine: set the mode (sent by nvim)"
+      },
+      {
+        "command": "iw.use",
+        "title": "Run in Interactive Window",
+        "category": "Interactive Window",
+        "icon": "$(output)"
+      },
+      {
+        "command": "iw.show",
+        "title": "Show Window",
+        "icon": "$(output)",
+        "category": "Interactive Window"
+      },
+      {
+        "command": "iw.restart",
+        "title": "Restart",
+        "icon": "$(debug-restart)",
+        "category": "Interactive Window"
+      },
+      {
+        "command": "iw.interrupt",
+        "title": "Interrupt",
+        "icon": "$(debug-stop)",
+        "category": "Interactive Window"
+      }
+    ],
+    "menus": {
+      "notebook/cell/title": [
+        {
+          "command": "nbvim.runCell",
+          "group": "inline@0",
+          "when": "notebookCellType == 'code'"
+        },
+        {
+          "command": "nbvim.foldCode",
+          "group": "inline@1",
+          "when": "notebookCellType == 'code' && !notebookCellInputIsCollapsed"
+        },
+        {
+          "command": "nbvim.unfoldCode",
+          "group": "inline@1",
+          "when": "notebookCellType == 'code' && notebookCellInputIsCollapsed"
+        },
+        {
+          "command": "nbvim.clearOutputs",
+          "group": "inline@2",
+          "when": "notebookCellHasOutputs"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "nbvim.runCell",
+          "when": "false"
+        },
+        {
+          "command": "nbvim.foldCode",
+          "when": "false"
+        },
+        {
+          "command": "nbvim.unfoldCode",
+          "when": "false"
+        },
+        {
+          "command": "nbvim.clearOutputs",
+          "when": "false"
+        }
+      ],
+      "notebook/toolbar": [
+        {
+          "command": "iw.restart",
+          "group": "navigation/execute@5",
+          "when": "notebookType == 'jupyter-notebook' && notebookKernel == 'nerdninja420.neovim-codium/interactive-window'"
+        },
+        {
+          "command": "iw.interrupt",
+          "group": "navigation/execute@6",
+          "when": "notebookType == 'jupyter-notebook' && notebookKernel == 'nerdninja420.neovim-codium/interactive-window'"
+        },
+        {
+          "command": "iw.show",
+          "group": "navigation@1",
+          "when": "notebookType == 'jupyter-notebook' && notebookKernel == 'nerdninja420.neovim-codium/interactive-window'"
+        },
+        {
+          "command": "iw.use",
+          "group": "navigation/execute@5",
+          "when": "notebookType == 'jupyter-notebook' && notebookKernel =~ /^ms-toolsai\\.jupyter\\/\\.sagemath\\./"
+        }
+      ]
+    }
+  }
+}

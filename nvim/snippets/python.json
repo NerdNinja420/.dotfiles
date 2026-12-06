@@ -1,0 +1,29 @@
+{
+  "plot boilerplate": {
+    "prefix": "plot",
+    "body": [
+      "import catppuccin",
+      "import matplotlib.pyplot as plt",
+      "import numpy as np",
+      "",
+      "plt.style.use(catppuccin.PALETTE.macchiato.identifier)",
+      "plt.rcParams[\"toolbar\"] = \"None\"",
+      "",
+      "",
+      "",
+      "",
+      "plt.figure(figsize=(8, 5))",
+      "plt.plot(x, y, label=\"sin(x)\")",
+      "",
+      "plt.title(\"Plot of sin(x)\")",
+      "plt.xlabel(\"x\")",
+      "plt.ylabel(\"y\")",
+      "plt.grid(True, which=\"both\")",
+      "plt.legend()",
+      "",
+      "plt.show()",
+      "$0"
+    ],
+    "description": "Matplotlib + numpy boilerplate with catppuccin theme"
+  }
+}

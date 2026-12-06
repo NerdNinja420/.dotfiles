@@ -1,0 +1,24 @@
+// Config
+@theme "~/.config/rofi/style.rasi"
+
+configuration {
+    modi:                     "gitemoji";
+    show:                     "gitemoji";
+    display-pdfmode:          "Commit Messages";
+}
+ 
+element-icon {
+    background-color:         transparent;
+    size:                     40px;
+    margin:                   -20;
+}
+
+listview {
+  columns:                    1;
+  lines:                      8;
+}
+
+textbox-prompt-colon {
+    str:                      " ";
+}
+ 

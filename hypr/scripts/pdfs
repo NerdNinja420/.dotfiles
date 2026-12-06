@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""pdfs: open a PDF from the notes, filtered live on every keystroke."""
+
+import curses
+import importlib.machinery
+import importlib.util
+import locale
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HELP = """\
+Usage: pdfs [notes-dir]
+
+Opens a PDF from the notes, filtering the list live on every keystroke. The rofi pdfmode picker cannot do
+that: a rofi script mode is called on start and on Enter only, never on input. Owning the input loop, as spell
+does, is why this is a TUI. It runs in the pdfs pypr scratchpad (SUPER+SHIFT+P) and hides it instead of
+exiting; the list is rescanned every time it hides.
+
+The notes are listed by default. A first word "note", "exam", "book" or "all", plural or with a colon too,
+switches the list as it is typed ("exam opt", "exams: opt"). The rest of the input is space-separated terms
+that must all appear in the path, those in the file name first; when no PDF has them all, the letters are
+matched in order, fzf style. Books open in zathura with its own config, notes and exams with catzat's.
+
+Examples:
+  open the picker on the notes      `pdfs`
+  list the PDFs of another tree     `pdfs ~/other/notes`
+
+Options:
+  -h, --help                show this help
+  notes-dir                 the tree to list (default ~/school/notes); aux/ and .git/ are skipped, books/ and
+                            exam/ or exams/ directories make a PDF a book or an exam
+
+Keys:
+  Enter                     open the highlighted PDF and hide
+  Tab                       cycle the list: note, exam, book, all
+  Up/Down, Ctrl-P/Ctrl-N    move through the list
+  Ctrl-U                    delete to the start of the input
+  Ctrl-W                    delete the word before the cursor
+  Ctrl-R                    rescan the PDFs
+  Esc                       vim normal mode on the input, as in spell; Esc again hides
+  Ctrl-C                    quit
+
+Normal mode keys:
+  h l w b e 0 ^ $           move the cursor
+  x X D C s S               delete or change, as in vim
+  d, c + motion; dd, cc     delete or change over a motion, or the whole input
+  i a I A                   back to typing
+  j k                       move through the list
+  g G                       jump to the top or the bottom of the list
+"""
+
+if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+    print(HELP, end="")
+    sys.exit(0)
+
+HERE = Path(__file__).resolve().parent
+NOTES_DIR = Path(sys.argv[1]).expanduser() if len(sys.argv) > 1 else Path.home() / "school" / "notes"
+PAD = "pdfs"  # the pypr scratchpad this runs in
+ICON = "\U000f0219"  # nerd-font file-pdf, as in the rofi pdfmode prompt
+LABEL = "Open PDFs"  # rofi pdfmode's display-pdfmode
+CATEGORIES = ["note", "exam", "book", "all"]
+ALIASES = {"note": "note", "notes": "note", "exam": "exam", "exams": "exam", "book": "book", "books": "book",
+           "all": "all"}
+
+
+def _load_spell():
+    """spell's drawing helpers and vim motions, so both pickers look and edit the same."""
+    loader = importlib.machinery.SourceFileLoader("spell", str(HERE / "spell"))
+    spec = importlib.util.spec_from_loader("spell", loader)
+    if spec is None:
+        sys.exit(f"cannot load {HERE / 'spell'}")
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+spell = _load_spell()
+put, box, colour, motion, word_back = spell.put, spell.box, spell.colour, spell.motion, spell.word_back
+PAIR_MATCH, PAIR_ACCENT, PAIR_DIM = spell.PAIR_MATCH, spell.PAIR_ACCENT, spell.PAIR_DIM
+PAIR_WORD, PAIR_CUR, PAIR_CUR_MATCH, PAIR_CUR_DIM = (spell.PAIR_WORD, spell.PAIR_CUR, spell.PAIR_CUR_MATCH,
+                                                     spell.PAIR_CUR_DIM)
+
+
+def natural(s: str) -> list[int | str]:
+    """Sort key that keeps 2. ahead of 10., like sort -V."""
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", s)]
+
+
+def scan() -> list[tuple[str, str, str]]:
+    """Every PDF under NOTES_DIR outside aux/, as (relative path, shown path, category)."""
+    out = []
+    for root, dirs, files in os.walk(NOTES_DIR):
+        dirs[:] = [d for d in dirs if d not in ("aux", ".git")]
+        for f in files:
+            if not f.endswith(".pdf"):
+                continue
+            rel = os.path.relpath(os.path.join(root, f), NOTES_DIR)
+            parts = rel.split(os.sep)
+            kind = "book" if "books" in parts[:-1] else "exam" if {"exam", "exams"} & set(parts[:-1]) else "note"
+            # same as rofi: drop the numbered note directories, which repeat the file name
+            shown = re.sub(r"[0-9]+\.[^/]+/", "", rel)[: -len(".pdf")]
+            out.append((rel, shown, kind))
+    out.sort(key=lambda e: natural(e[0]))
+    return out
+
+
+def parse(query: str, tab: str) -> tuple[str, str]:
+    """The category to list and the search terms. A first word that names a category, with or without a
+    colon, overrides the Tab choice; "note exam" searches the notes for "exam"."""
+    m = re.match(r"\s*(\w+)(?::\s*|\s+|$)(.*)$", query)
+    if m and m.group(1).lower() in ALIASES:
+        return ALIASES[m.group(1).lower()], m.group(2)
+    return tab, query
+
+
+def subsequence(q: str, s: str) -> list[int] | None:
+    """Positions of q's letters in s, in order, preferring the tightest end; None when they are not all there."""
+    pos, i = [], 0
+    for ch in q:
+        i = s.find(ch, i)
+        if i < 0:
+            return None
+        pos.append(i)
+        i += 1
+    return pos
+
+
+def rank(entries, category: str, terms: str) -> list[tuple[int, set[int]]]:
+    """Indices of the entries to show, with the characters to highlight.
+
+    Every term a substring of the path: kept in list order, but those whose terms fall in the file name first.
+    No such entry at all: the letters of the input in order, tightest span first.
+    """
+    pool = [i for i, e in enumerate(entries) if category == "all" or e[2] == category]
+    words = terms.lower().split()
+    if not words:
+        return [(i, set()) for i in pool]
+    hits = []
+    for i in pool:
+        low = entries[i][1].lower()
+        if all(w in low for w in words):
+            name_start = low.rfind("/") + 1
+            in_name = sum(low.find(w, name_start) >= 0 for w in words)
+            marks = spell.term_positions(" ".join(words), entries[i][1])
+            hits.append((-in_name, i, marks))
+    if hits:
+        hits.sort(key=lambda h: (h[0], h[1]))
+        return [(i, marks) for _, i, marks in hits]
+    q = "".join(words)
+    fuzzy = []
+    for i in pool:
+        pos = subsequence(q, entries[i][1].lower())
+        if pos is not None:
+            fuzzy.append((pos[-1] - pos[0], i, set(pos)))
+    fuzzy.sort(key=lambda h: (h[0], h[1]))
+    return [(i, marks) for _, i, marks in fuzzy]
+
+
+def open_pdf(rel: str, kind: str) -> None:
+    path = str(NOTES_DIR / rel)
+    cmd = ["zathura", path] if kind == "book" else ["zathura", "--config-dir",
+                                                    str(Path.home() / ".config" / "catzat"), path]
+    subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+
+
+def hide() -> None:
+    """Park the scratchpad instead of exiting, as spell does."""
+    subprocess.run(["pypr", "hide", PAD], check=False)
+
+
+def draw(stdscr, query, entries, results, sel, category, nav, pos):
+    stdscr.erase()
+    height, width = stdscr.getmaxyx()
+    if width < 30 or height < 6:
+        put(stdscr, 0, 0, "window too small"[: max(width - 1, 0)])
+        stdscr.refresh()
+        return
+    dim, accent, match = colour(PAIR_DIM), colour(PAIR_ACCENT), colour(PAIR_MATCH)
+
+    icon_w, gap = 6, 1
+    search_x = icon_w + gap
+    search_w = width - search_x
+    box(stdscr, 0, 0, 3, icon_w, attr=dim)
+    put(stdscr, 1, 2, ICON, accent)
+
+    title = f"{LABEL} · {category}s" if category != "all" else f"{LABEL} · all"
+    box(stdscr, 0, search_x, 3, search_w, title, attr=dim, title_attr=accent | curses.A_BOLD)
+    flag = " -- NORMAL (j/k, ESC) " if nav else " -- INSERT "
+    count = f" {len(results)} "
+    flag_x = search_x + search_w - len(flag) - 2
+    if flag_x > search_x + len(title) + len(count) + 6:
+        put(stdscr, 0, flag_x, flag, accent)
+        put(stdscr, 0, flag_x - len(count) - 1, count, dim)
+    room = max(search_w - 5, 1)
+    start = max(0, pos - room + 1)
+    if query:
+        put(stdscr, 1, search_x + 2, query[start: start + room])
+    else:  # rofi's entry placeholder
+        put(stdscr, 1, search_x + 2, "Search...", dim)
+    cursor_x = search_x + 2 + pos - start
+
+    list_h = max(height - 3, 3)
+    box(stdscr, 3, 0, list_h, width, attr=dim)
+    inner = width - 4
+    if not results:
+        put(stdscr, 4, 2, "no match"[:inner], dim)
+
+    # numbered like the rofi rows: the position in the unfiltered list, so a number names one PDF
+    number = {i: n for n, i in enumerate(
+        (i for i, e in enumerate(entries) if category == "all" or e[2] == category), start=1)}
+    visible = max(list_h - 2, 1)
+    top = max(0, min(sel - visible + 1, max(len(results) - visible, 0)))
+    for row, (idx, marks) in enumerate(results[top: top + visible], start=4):
+        current = top + row - 4 == sel
+        cur_bg = colour(PAIR_CUR)
+        if current:
+            put(stdscr, row, 1, " " * (inner + 1), cur_bg)
+            put(stdscr, row, 1, spell.CUR_MARK, colour(PAIR_CUR_MATCH))
+        _, shown, kind = entries[idx]
+        prefix = f"{number[idx]}. "
+        marks = {k + len(prefix) for k in marks}
+        shown = prefix + shown
+        name_start = shown.rfind("/") + 1
+        for k, ch in enumerate(shown[:inner]):
+            if k < len(prefix):
+                attr = colour(PAIR_CUR_DIM) if current else dim
+            elif k in marks:
+                attr = (colour(PAIR_CUR_MATCH) | curses.A_BOLD) if current else match
+            elif k < name_start:  # the semester and course read dimmer than the file name
+                attr = colour(PAIR_CUR_DIM) if current else dim
+            else:
+                attr = (cur_bg | curses.A_BOLD) if current else colour(PAIR_WORD)
+            put(stdscr, row, 2 + k, ch, attr)
+        if category == "all":
+            tag = f" {kind}"
+            put(stdscr, row, 2 + inner - len(tag), tag, colour(PAIR_CUR_DIM) if current else dim)
+    try:
+        stdscr.move(1, cursor_x)
+    except curses.error:
+        pass
+    stdscr.refresh()
+
+
+def main(stdscr) -> int:
+    curses.curs_set(1)
+    curses.set_escdelay(25)
+    stdscr.keypad(True)
+    try:
+        curses.start_color()
+        curses.use_default_colors()
+        bright = curses.COLORS >= 16
+        curses.init_pair(PAIR_MATCH, curses.COLOR_RED, -1)
+        curses.init_pair(PAIR_ACCENT, curses.COLOR_BLUE, -1)
+        curses.init_pair(PAIR_DIM, 8 if bright else curses.COLOR_WHITE, -1)
+        curses.init_pair(PAIR_WORD, 7 if bright else curses.COLOR_WHITE, -1)
+        curses.init_pair(PAIR_CUR, -1, curses.COLOR_BLACK)
+        curses.init_pair(PAIR_CUR_MATCH, curses.COLOR_RED, curses.COLOR_BLACK)
+        curses.init_pair(PAIR_CUR_DIM, -1, curses.COLOR_BLACK)
+    except curses.error:
+        pass
+
+    entries = scan()
+    query, pos, sel, nav, op, tab = "", 0, 0, False, "", "note"
+
+    def clamp(i: int) -> int:
+        return max(0, min(i, len(query) - 1))
+
+    def reset() -> None:
+        nonlocal entries, query, pos, sel, nav, op, tab
+        entries = scan()
+        query, pos, sel, nav, op, tab = "", 0, 0, False, "", "note"
+
+    while True:
+        category, terms = parse(query, tab)
+        results = rank(entries, category, terms)
+        sel = min(sel, max(len(results) - 1, 0))
+        draw(stdscr, query, entries, results, sel, category, nav, pos)
+        spell.set_cursor_shape(nav)
+        try:
+            key = stdscr.get_wch()
+        except KeyboardInterrupt:
+            return 1
+        except curses.error:
+            continue
+
+        before = query
+        if key == "\x03":
+            return 1
+        if key == "\x12":  # Ctrl-R
+            entries = scan()
+            continue
+        if key == "\t":
+            tab = CATEGORIES[(CATEGORIES.index(tab) + 1) % len(CATEGORIES)]
+            sel = 0
+            continue
+        if key in ("\n", "\r", curses.KEY_ENTER):
+            if results:
+                rel, _, kind = entries[results[sel][0]]
+                open_pdf(rel, kind)
+                hide()
+                reset()
+            continue
+        if key == "\x1b":
+            if nav and not op:
+                hide()
+                reset()
+                continue
+            if not nav:
+                pos = max(pos - 1, 0)
+            nav, op = True, ""
+            continue
+        if key in (curses.KEY_UP, "\x10"):  # Ctrl-P
+            sel = max(sel - 1, 0)
+            continue
+        if key in (curses.KEY_DOWN, "\x0e"):  # Ctrl-N
+            sel = min(sel + 1, max(len(results) - 1, 0))
+            continue
+
+        if nav and op:
+            if key == op:
+                start, end = 0, len(query)
+            else:
+                if op == "c" and key == "w" and query[pos: pos + 1].strip():
+                    key = "e"
+                landing = motion(key, query, pos)
+                if landing is None:
+                    op = ""
+                    continue
+                target, inclusive = landing
+                start, end = sorted((pos, target))
+                end += 1 if inclusive else 0
+            query, pos = query[:start] + query[end:], start
+            if op == "c":
+                nav = False
+            else:
+                pos = clamp(pos)
+            op = ""
+        elif nav:
+            landing = motion(key, query, pos)
+            if landing is not None:
+                pos = clamp(landing[0])
+            elif key == "j":
+                sel = min(sel + 1, max(len(results) - 1, 0))
+            elif key == "k":
+                sel = max(sel - 1, 0)
+            elif key == "g":
+                sel = 0
+            elif key == "G":
+                sel = max(len(results) - 1, 0)
+            elif key in ("d", "c"):
+                op = key
+            elif key == "x":
+                query = query[:pos] + query[pos + 1:]
+                pos = clamp(pos)
+            elif key == "X" and pos > 0:
+                query, pos = query[: pos - 1] + query[pos:], pos - 1
+            elif key in ("D", "C"):
+                query = query[:pos]
+                if key == "C":
+                    nav = False
+                else:
+                    pos = clamp(pos)
+            elif key == "s":
+                query, nav = query[:pos] + query[pos + 1:], False
+            elif key == "S":
+                query, pos, nav = "", 0, False
+            elif key == "i":
+                nav = False
+            elif key == "a":
+                pos, nav = min(pos + 1, len(query)), False
+            elif key == "I":
+                pos, nav = len(query) - len(query.lstrip()), False
+            elif key == "A":
+                pos, nav = len(query), False
+        elif key in (curses.KEY_BACKSPACE, "\x7f", "\b"):
+            if pos > 0:
+                query, pos = query[: pos - 1] + query[pos:], pos - 1
+        elif key == curses.KEY_LEFT:
+            pos = max(pos - 1, 0)
+        elif key == curses.KEY_RIGHT:
+            pos = min(pos + 1, len(query))
+        elif key == "\x15":  # Ctrl-U
+            query, pos = query[pos:], 0
+        elif key == "\x17":  # Ctrl-W
+            start = word_back(query, pos)
+            query, pos = query[:start] + query[pos:], start
+        elif isinstance(key, str) and key.isprintable():
+            query, pos = query[:pos] + key + query[pos:], pos + 1
+
+        if query != before:
+            sel = 0
+
+
+if __name__ == "__main__":
+    locale.setlocale(locale.LC_ALL, "")
+    if not NOTES_DIR.is_dir():
+        sys.exit(f"missing {NOTES_DIR}")
+    sys.exit(curses.wrapper(main))

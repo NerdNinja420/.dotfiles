@@ -1,0 +1,558 @@
+#!/usr/bin/env zsh
+# Options are mirrored in ../../completions/_temp and should be updated if affected by changes in the script.
+
+set -e
+set -o pipefail
+
+source ~/.config/zshrc/scripts/logging.sh
+
+TEMPLATES="$HOME/.config/zshrc/scripts/templates"
+
+usage() {
+    echo -e "\033[1mtemp\033[0m — scaffold a temporary project\n"
+    echo -e "\033[1mUSAGE\033[0m"
+    echo -e "  temp -t <type> -n <name>\n"
+    echo -e "\033[1mTYPES\033[0m"
+    echo -e "  java              Java project with JUnit and Eclipse .project/.classpath"
+    echo -e "  c                 C project: src/main.c, include/, Makefile, .clang-format, .clangd"
+    echo -e "  c-raw             Just main.c, build/ and .clang-format"
+    echo -e "  uno               Arduino Uno project"
+    echo -e "  libuno            Arduino Uno static library"
+    echo -e "  pico-arm          RP2350 bare-metal, Cortex-M33 (arm-none-eabi)"
+    echo -e "  pico-arm-lib      RP2350 static library, Cortex-M33"
+    echo -e "  pico-riscv        RP2350 bare-metal, Hazard3 RV32 (riscv64-elf)"
+    echo -e "  pico-riscv-lib    RP2350 static library, Hazard3 RV32"
+    echo -e "  pico-riscv-asm    RP2350 bare-metal in RV32 assembly, hello world"
+    echo -e "  rn                React Native project with a generated android/"
+    echo -e "  python            main.ipynb (sympy integral) and main.py (matplotlib plot)"
+    echo -e "  python-sage       main.ipynb on the SageMath kernel (integral, plot, animation)"
+    echo -e "  fpga              Nandland Go Board (iCE40 HX1K) Verilog, blinks LED1"
+    echo -e "                    src/main.v, testbench, go_board.pcf, apio.ini, Makefile\n"
+    echo -e "\033[1mOPTIONS\033[0m"
+    echo -e "  -t, --type <type>  Project type, see TYPES above (required)"
+    echo -e "  -n, --name <name>  Project name (required)"
+    echo -e "  -h, --help         Show this help"
+}
+
+_java_init() {
+    local PROJECT_NAME="$1"
+    local LIB_DIR=lib SRC_DIR=src TEST_DIR=test BIN_DIR=build
+    local JTMPL="$TEMPLATES/java"
+
+    info "Initializing temp Java project '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Creating directory structure"
+    mkdir -p "$SRC_DIR" "$TEST_DIR" "$BIN_DIR" "$LIB_DIR"
+
+    local JUNIT_VERSION="1.10.2"
+    local JUNIT_JAR="junit-platform-console-standalone-${JUNIT_VERSION}.jar"
+    local JUNIT_URL="https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/${JUNIT_VERSION}/${JUNIT_JAR}"
+
+    cmd "Downloading JUnit Platform Console"
+    wget -q -P "$LIB_DIR" "$JUNIT_URL"
+    info "Downloaded $JUNIT_JAR"
+
+    cmd "Creating .project file"
+    sed "s/__NAME__/${PROJECT_NAME}/g" "$JTMPL/.project" > .project
+    info ".project created"
+
+    cmd "Creating .classpath file"
+    cat > .classpath <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<classpath>
+    <classpathentry kind="src" path="${SRC_DIR}"/>
+    <classpathentry kind="src" path="${TEST_DIR}"/>
+    <classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER"/>
+EOF
+    for jar in "$LIB_DIR"/*.jar; do
+        [ -f "$jar" ] && \
+        echo "    <classpathentry kind=\"lib\" path=\"$jar\"/>" >> .classpath && \
+        info "Added JAR to .classpath: $jar"
+    done
+    cat >> .classpath <<EOF
+    <classpathentry kind="output" path="${BIN_DIR}"/>
+</classpath>
+EOF
+    info ".classpath created"
+
+    cmd "Copying .gitignore"
+    cp "$JTMPL/.gitignore" .gitignore
+
+    cmd "Creating Makefile"
+    mkmake --java
+
+    info "Project '$PROJECT_NAME' ready ✅"
+}
+
+_c_init() {
+    local PROJECT_NAME="$1"
+    local CTMPL="$TEMPLATES/c"
+
+    info "Initializing temp C project '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Creating directory structure"
+    mkdir -p src include build
+
+    cmd "Creating main.c"
+    cat > src/main.c << 'EOF'
+#include <stdio.h>
+
+int main(int argc, char *argv[]) {
+    (void)argc;
+    (void)argv;
+    printf("hello\n");
+    return 0;
+}
+EOF
+
+    cmd "Copying .clang-format, .clangd and .gitignore"
+    cp "$CTMPL/.clang-format" .clang-format
+    cp "$CTMPL/.clangd" .clangd
+    cp "$CTMPL/.gitignore" .gitignore
+
+    cmd "Creating Makefile"
+    mkmake --c
+
+    info "Project '$PROJECT_NAME' ready ✅  (make run; make cc for compile_commands.json)"
+}
+
+_c_raw_init() {
+    local PROJECT_NAME="$1"
+
+    info "Initializing temp raw C project '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Creating build/"
+    mkdir -p build
+
+    cmd "Creating main.c"
+    cat > main.c << 'EOF'
+#include <stdio.h>
+
+int main(void) {
+    printf("hello\n");
+    return 0;
+}
+EOF
+
+    cmd "Copying .clang-format"
+    cp "$TEMPLATES/c/.clang-format" .clang-format
+
+    info "Project '$PROJECT_NAME' ready ✅  (gcc main.c -o build/main)"
+}
+
+_pico_arm_init() {
+    local PROJECT_NAME="$1"
+
+    info "Initializing temp Pico project '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Creating directory structure"
+    mkdir -p src build
+
+    cmd "Creating main.c"
+    cat > src/main.c << 'EOF'
+#include <stdint.h>
+
+int main(void) {
+    while (1) {
+        __asm__ volatile("wfi");
+    }
+    return 0;
+}
+EOF
+
+    cmd "Copying linker.ld"
+    cp "$TEMPLATES/pico-arm/linker.ld" linker.ld
+
+    cmd "Copying .clang-format and .gitignore"
+    cp "$TEMPLATES/pico-arm/.clang-format" .clang-format
+    cp "$TEMPLATES/pico-arm/.gitignore" .gitignore
+
+    cmd "Creating Makefile"
+    mkmake --pico-arm
+
+    info "Project '$PROJECT_NAME' ready ✅"
+}
+
+_pico_riscv_init() {
+    local PROJECT_NAME="$1"
+
+    info "Initializing temp RISC-V Pico project '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Creating directory structure"
+    mkdir -p src build
+
+    cmd "Creating main.c"
+    cat > src/main.c << 'EOF'
+#include <stdint.h>
+
+int main(void) {
+    while (1) {
+        __asm__ volatile("wfi");
+    }
+    return 0;
+}
+EOF
+
+    cmd "Copying linker.ld"
+    cp "$TEMPLATES/pico-riscv/linker.ld" linker.ld
+
+
+    cmd "Copying .clang-format and .gitignore"
+    cp "$TEMPLATES/pico-riscv/.clang-format" .clang-format
+    cp "$TEMPLATES/pico-riscv/.gitignore" .gitignore
+
+    cmd "Creating Makefile"
+    mkmake --pico-riscv
+
+    info "Project '$PROJECT_NAME' ready ✅"
+}
+
+_pico_riscv_asm_init() {
+    local PROJECT_NAME="$1"
+
+    info "Initializing temp RISC-V assembly project '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Creating directory structure"
+    mkdir -p src build
+
+    cmd "Copying main.S and macros.S"
+    cp "$TEMPLATES/pico-riscv/main.S"   src/main.S
+    cp "$TEMPLATES/pico-riscv/macros.S" src/macros.S
+
+    cmd "Copying linker.ld"
+    cp "$TEMPLATES/pico-riscv/linker.ld" linker.ld
+
+    cmd "Copying .clang-format and .gitignore"
+    cp "$TEMPLATES/pico-riscv/.clang-format" .clang-format
+    cp "$TEMPLATES/pico-riscv/.gitignore" .gitignore
+
+    cmd "Creating Makefile"
+    # Same Makefile as pico-riscv: a .S assembles and links exactly like a .c,
+    # so there is no second template to keep in sync. Only LIBS differs - the
+    # starter main.S calls uart_init/uart_putchar, which live in libuart.
+    mkmake --pico-riscv
+    sed -i 's/^LIBS   ?=$/LIBS   ?= -luart/' Makefile
+    info "LIBS set to -luart for the uart calls in main.S"
+
+    info "Project '$PROJECT_NAME' ready ✅"
+}
+
+_pico_arm_lib_init() {
+    local PROJECT_NAME="$1"
+
+    info "Initializing temp Pico Arm library '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Creating directory structure"
+    mkdir -p src include build
+
+    cmd "Creating source stubs"
+    touch "src/${PROJECT_NAME}.c"
+    touch "include/${PROJECT_NAME}.h"
+
+    cmd "Copying .clang-format and .gitignore"
+    cp "$TEMPLATES/pico-arm/.clang-format" .clang-format
+    cp "$TEMPLATES/pico-arm/.gitignore" .gitignore
+
+    cmd "Creating Makefile"
+    mkmake --pico-arm-lib
+
+    info "Library '$PROJECT_NAME' ready ✅"
+}
+
+_pico_riscv_lib_init() {
+    local PROJECT_NAME="$1"
+
+    info "Initializing temp Pico RISC-V library '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Creating directory structure"
+    mkdir -p src include build
+
+    cmd "Creating source stubs"
+    touch "src/${PROJECT_NAME}.c"
+    touch "include/${PROJECT_NAME}.h"
+
+    cmd "Copying .clang-format and .gitignore"
+    cp "$TEMPLATES/pico-riscv/.clang-format" .clang-format
+    cp "$TEMPLATES/pico-riscv/.gitignore" .gitignore
+
+    cmd "Creating Makefile"
+    mkmake --pico-riscv-lib
+
+    info "Library '$PROJECT_NAME' ready ✅"
+}
+
+_uno_init() {
+    local PROJECT_NAME="$1"
+
+    info "Initializing temp Uno project '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Creating directory structure"
+    mkdir -p src header build
+
+    cmd "Creating main.c"
+    cat > src/main.c << 'EOF'
+#include <stdint.h>
+
+int main(void) {
+    while (1) {}
+    return 0;
+}
+EOF
+
+    cmd "Copying .clang-format and .gitignore"
+    cp "$TEMPLATES/pico-arm/.clang-format" .clang-format
+    cp "$TEMPLATES/pico-arm/.gitignore" .gitignore
+
+    cmd "Creating Makefile"
+    mkmake --uno
+
+    info "Project '$PROJECT_NAME' ready ✅"
+}
+
+_libuno_init() {
+    local PROJECT_NAME="$1"
+
+    info "Initializing temp Uno library '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Creating directory structure"
+    mkdir -p src header build
+
+    cmd "Creating source stubs"
+    touch "src/${PROJECT_NAME}.c"
+    touch "header/${PROJECT_NAME}.h"
+
+    cmd "Copying .clang-format and .gitignore"
+    cp "$TEMPLATES/pico-arm/.clang-format" .clang-format
+    cp "$TEMPLATES/pico-arm/.gitignore" .gitignore
+
+    cmd "Creating Makefile"
+    mkmake --libuno
+
+    info "Library '$PROJECT_NAME' ready ✅"
+}
+
+_rn_init() {
+    local PROJECT_NAME="$1"
+    local RTMPL="$TEMPLATES/rn"
+
+    info "Initializing temp React Native project '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Copying skeleton files"
+    cp -R "$RTMPL/." .
+
+    cmd "Substituting project name"
+    for f in package.json app.json App.tsx build.sh; do
+        sed -i "s/__NAME__/${PROJECT_NAME}/g" "$f"
+    done
+    chmod +x build.sh
+
+    cmd "Creating directory structure"
+    mkdir -p src/features src/shared src/navigation src/types src/assets docs
+
+    cmd "Generating native android/ (latest React Native)"
+    local NATIVE_TMP
+    NATIVE_TMP="$(mktemp -d)"
+    # Init a throwaway app on the LATEST RN to harvest its android/, then align this skeleton's JS
+    # deps to that same project — so JS and native are always on one consistent, current RN release
+    # (no version skew, no pinned Gradle needed: latest RN ships a Gradle its own plugin supports).
+    if npx --yes @react-native-community/cli@latest init "$PROJECT_NAME" \
+          --directory "$NATIVE_TMP" --skip-install --skip-git-init >/dev/null 2>&1; then
+        cp -R "$NATIVE_TMP/android" ./android
+        # Adopt the generated (latest) version for every dep we share, keeping our scripts + biome.
+        python3 -c 'import json,sys
+gen=json.load(open(sys.argv[1])); ours=json.load(open(sys.argv[2]))
+for sec in ("dependencies","devDependencies"):
+    g=gen.get(sec,{})
+    for k in list(ours.get(sec,{})):
+        if k in g: ours[sec][k]=g[k]
+json.dump(ours,open(sys.argv[2],"w"),indent=2); open(sys.argv[2],"a").write("\n")' "$NATIVE_TMP/package.json" package.json
+        # Keep build.sh's APP_ID in sync with the package RN actually generated.
+        local PKG
+        PKG=$(grep -m1 -oE 'namespace "[^"]+"' android/app/build.gradle | sed -E 's/.*"([^"]+)".*/\1/')
+        [ -n "$PKG" ] && sed -i "s|^APP_ID=.*|APP_ID=\"$PKG\"|" build.sh
+        info "android/ generated + JS deps aligned to latest (package: ${PKG:-unknown})"
+    else
+        warn "RN CLI init failed (offline?) — add native later:"
+        warn "  npx @react-native-community/cli init $PROJECT_NAME"
+    fi
+    rm -rf "$NATIVE_TMP"
+
+    info "Done — run 'make install' to fetch JS deps, then 'make run'"
+    info "Project '$PROJECT_NAME' ready ✅"
+}
+
+_python_init() {
+    local PROJECT_NAME="$1"
+
+    info "Initializing temp Python project '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Copying main.py and main.ipynb"
+    cp "$TEMPLATES/python/main.py" "$TEMPLATES/python/main.ipynb" .
+
+    info "Project '$PROJECT_NAME' ready ✅"
+}
+
+_python_sage_init() {
+    local PROJECT_NAME="$1"
+
+    info "Initializing temp SageMath project '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Copying main.ipynb"
+    cp "$TEMPLATES/python-sage/main.ipynb" .
+
+    # The kernel runs in sage_venv, but basedpyright checks against the selected interpreter
+    # (school_venv by default), where every Sage name is undefined. This file takes precedence.
+    # It also replaces the editor's typeCheckingMode, and without one basedpyright falls back
+    # to "recommended", which flags every untyped Sage name.
+    cmd "Writing pyrightconfig.json"
+    printf '{ "venvPath": "%s", "venv": "sage_venv", "typeCheckingMode": "standard" }\n' \
+        "$HOME/.config/venvs" > pyrightconfig.json
+
+    info "Project '$PROJECT_NAME' ready ✅"
+}
+
+_fpga_init() {
+    local PROJECT_NAME="$1"
+    local GTMPL="$TEMPLATES/fpga"
+
+    info "Initializing temp Go Board project '$PROJECT_NAME'"
+
+    cmd "Creating project directory"
+    mkdir -p "$PROJECT_NAME"
+    cd "$PROJECT_NAME"
+    info "Working directory: $(pwd)"
+
+    cmd "Creating directory structure"
+    mkdir -p src
+
+    cmd "Copying blink main.v and main_tb.v"
+    cp "$GTMPL/main.v" "$GTMPL/main_tb.v" src/
+
+    cmd "Copying go_board.pcf and apio.ini"
+    cp "$GTMPL/go_board.pcf" "$GTMPL/apio.ini" .
+
+    cmd "Creating Makefile"
+    mkmake --fpga
+
+    info "Project '$PROJECT_NAME' ready ✅  (make sim; make flash)"
+}
+
+# ─── Argument parsing ─────────────────────────────────────────────────────
+
+if (( $# == 0 )); then
+    err "No arguments provided"
+    usage >&2
+    exit 1
+fi
+
+local TYPE=""
+local PROJECT_NAME=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -t|--type)
+            shift
+            TYPE="$1"
+            ;;
+        -n|--name)
+            shift
+            PROJECT_NAME="$1"
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            err "Unknown option: $1"
+            usage >&2
+            exit 1
+            ;;
+    esac
+    shift
+done
+
+[[ -z "$TYPE" ]] && { err "Missing -t|--type"; usage >&2; exit 1 }
+[[ -z "$PROJECT_NAME" ]] && { err "Missing -n|--name"; usage >&2; exit 1 }
+
+case "$TYPE" in
+    java)           _java_init           "$PROJECT_NAME" ;;
+    c)              _c_init              "$PROJECT_NAME" ;;
+    c-raw)          _c_raw_init          "$PROJECT_NAME" ;;
+    pico-arm)       _pico_arm_init       "$PROJECT_NAME" ;;
+    pico-arm-lib)   _pico_arm_lib_init   "$PROJECT_NAME" ;;
+    pico-riscv)     _pico_riscv_init     "$PROJECT_NAME" ;;
+    pico-riscv-lib) _pico_riscv_lib_init "$PROJECT_NAME" ;;
+    pico-riscv-asm) _pico_riscv_asm_init "$PROJECT_NAME" ;;
+    uno)            _uno_init            "$PROJECT_NAME" ;;
+    libuno)         _libuno_init         "$PROJECT_NAME" ;;
+    rn)             _rn_init             "$PROJECT_NAME" ;;
+    python)         _python_init         "$PROJECT_NAME" ;;
+    python-sage)    _python_sage_init    "$PROJECT_NAME" ;;
+    fpga)           _fpga_init           "$PROJECT_NAME" ;;
+    *)              err "Unknown type '$TYPE'"; usage >&2; exit 1 ;;
+esac

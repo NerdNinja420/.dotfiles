@@ -1,0 +1,8 @@
+/* xdg-desktop-portal-gtk builds a dialog for an XWayland app (Icestudio) on Wayland, then moves it
+   to X11. The shadow comes along, and Hyprland counts it as window: a see-through, blurred
+   100px frame around the picker. Hyprland draws its own border, so GTK's shadow can go. */
+decoration,
+decoration:backdrop {
+  box-shadow: none;
+  margin: 0;
+}

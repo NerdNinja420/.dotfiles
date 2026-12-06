@@ -1,0 +1,94 @@
+libreoffice/
+React Native DevTools/
+hypr/configs/machine.conf
+hypr/configs/monitors.conf
+yosyshq/
+gh/hosts.yml
+espflash/
+blender/
+icestudio/
+tmux/plugins/
+obsidian/
+Notion/
+Claude/
+cava/shaders/
+google-chrome/
+Google/
+go/
+dconf/
+pulse/
+yazi/*
+!yazi/yazi.toml
+!yazi/theme.toml
+!yazi/keymap.toml
+!yazi/open
+!yazi/plugins/
+!yazi/init.lua
+GeoGebra/
+geogebra/
+notion-app-enhanced/
+opencode/
+pypoetry/
+Android Open Source Project/
+
+Code/
+VSCodium/
+mozilla/
+Arduino\ IDE/
+arduino-ide/
+QtProject.conf
+obs-studio/
+vlc/
+
+inkscape/
+inkscape-figures/
+.zsh_history
+gh/
+github-copilot/
+JetBrains/
+
+zshrc/programs/
+
+# Theme runtime state (gitignored; recreated at boot by thememode.sh --init)
+./theme/
+hypr/theme/colors.conf
+kitty/machine.conf
+*/themes/current_theme
+*/themes/current_theme.*
+gtk-2.0/gtkrc
+gtk-3.0/settings.ini
+gtk-4.0/gtk.css
+gtk-4.0/gtk-dark.css
+gtk-4.0/assets
+lazygit/config.yml
+bat/config
+btop/themes/catppuccin_current.theme
+
+# Generated from system packages, recreated by gen-words.py
+hypr/scripts/words/words.txt
+__pycache__/
+glab-cli/
+
+# Claude Code state (moved here from ~/.claude; $CLAUDE_CONFIG_DIR).
+# Everything is machine-local runtime state — credentials, session transcripts,
+# caches, plugin checkouts — except the global CLAUDE.md, which is the config.
+/claude/*
+!/claude/CLAUDE.md
+!/claude/statusline-command.sh
+!/claude/settings.json
+!/claude/skills/
+/claude/skills/*
+!/claude/skills/sage-plots/
+browser/zen/zen-keyboard-shortcuts.json
+/zen
+/Ripes/Ripes.conf
+
+# Written at every login by xdg-user-dirs-update (hypr/lua/autostart.lua) when missing
+/user-dirs.dirs
+/user-dirs.locale
+
+# herdr keeps its sockets, logs and sessions next to its config
+/herdr/*
+!/herdr/config.toml
+!/herdr/scripts/
+.keymapp/

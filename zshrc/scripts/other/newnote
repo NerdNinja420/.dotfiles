@@ -1,0 +1,115 @@
+#!/usr/bin/env zsh
+# Options are mirrored in ../../completions/_newnote and should be updated if affected by changes in the script.
+
+# ─── Strict Mode ─────────────────────────────────────────────────────────
+set -e  # Exit on error
+set -o pipefail  # Fail if any part of a pipeline fails
+
+# ─── Import logging ────────────────────────────────
+source ~/.config/zshrc/scripts/logging.sh
+
+# ─── Help ────────────────────────────────────────────────────────────────
+usage() {
+  echo -e "\033[1mnewnote\033[0m — scaffold a note directory with a .tex file\n"
+  echo -e "\033[1mUSAGE\033[0m"
+  echo -e "  newnote [name]\n"
+  echo -e "\033[1mARGUMENTS\033[0m"
+  echo -e "  name           Directory and .tex file name. Prompted for when"
+  echo -e "                 omitted, defaulting to 'main'\n"
+  echo -e "\033[1mOPTIONS\033[0m"
+  echo -e "  -h, --help     Show this help"
+}
+
+case "${1:-}" in
+  -h|--help)
+    usage
+    exit 0
+    ;;
+  -*)
+    err "Unknown option: $1"
+    usage >&2
+    exit 1
+    ;;
+esac
+
+if (( $# > 1 )); then
+  err "Expected at most one name, got $#"
+  usage >&2
+  exit 1
+fi
+
+# ─── Cleanup Trap ────────────────────────────────────────────────────────
+tmpfiles=()
+
+on_exit() {
+  exit_code=$?
+  if [[ $exit_code -ne 0 ]]; then
+    err "❌ Error occurred (exit code $exit_code), cleaning up..."
+    rm -f "${tmpfiles[@]}"
+  else
+    info "✅ Exited cleanly"
+  fi
+}
+
+trap on_exit EXIT
+
+# ─── Folder Creation ─────────────────────────────────────────────────────
+if [[ -z "${1:-}" ]]; then
+  warn "No name were given!"
+  read "name?Enter name (main/): "
+  if [[ -z "$name" ]]; then
+    warn "No name -> Defaulting to 'main'"
+    mkdir main
+    info "Created main/"
+    cd main 
+    info "Cd into main"
+  else
+    mkdir $name
+    info "Created $name/"
+    cd $name
+    info "Cd into $name"
+  fi
+else
+  mkdir $1
+  info "Created $1/"
+  cd $1
+  info "Cd into $1"
+fi
+
+# ─── File Creation ───────────────────────────────────────────────────────
+# echo '
+# # tex-fmt.toml
+# check = false
+# print = false
+# wrap = true
+# wraplen = 110
+# tabsize = 2
+# tabchar = "space"
+# stdin = false
+# verbosity = "warn"
+# lists = []
+# no-indent-envs = []' > ./tex-fmt.toml
+# tmpfiles+=("tex-fmt.toml")
+# info "Created ./tex-fmt.toml"
+
+
+# ─── Main .tex File ──────────────────────────────────────────────────────
+if [[ -z "${1:-}" ]]; then
+  warn "No name were given!"
+  read "name?Enter name (main.tex): "
+  if [[ -z "$name" ]]; then
+    warn "No name -> Defaulting to 'main.tex'"
+    touch main.tex
+    tmpfiles+=("main.tex")
+    info "Created main.tex"
+  else
+    touch "$name.tex"
+    tmpfiles+=("$name.tex")
+    info "Created $name.tex"
+  fi
+else
+  touch "$1.tex"
+  tmpfiles+=("$1.tex")
+  info "Created $1.tex"
+fi
+

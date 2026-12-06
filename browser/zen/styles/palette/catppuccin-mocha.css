@@ -1,0 +1,31 @@
+/* Catppuccin Mocha — Lavender accent.
+ *
+ * Registered as a USER_SHEET by ../../autoconfig/zen.cfg, which unregisters the
+ * previous flavor's sheet and registers this one whenever
+ * ~/.local/share/nvim/catppuccin-flavor changes. A USER_SHEET applies to chrome
+ * AND content documents, so this single file feeds both userChrome.css and
+ * userContent.css. Each flavor is a distinct file (and therefore a distinct
+ * URI), which is what keeps Firefox's stylesheet cache from serving the old
+ * palette back after a swap.
+ *
+ * DO NOT reference a color literal anywhere else — add it here instead.
+ */
+:root {
+  --ctp-scheme: dark;
+  --ctp-base: #1e1e2e;
+  --ctp-mantle: #181825;
+  --ctp-crust: #11111b;
+  --ctp-surface0: #313244;
+  --ctp-surface1: #45475a;
+  --ctp-surface2: #585b70;
+  --ctp-text: #cdd6f4;
+  --ctp-lavender: #b4befe;
+  --ctp-lavender-hover: #ccd3ff;
+  --ctp-lavender-active: #c0b3fb;
+  --ctp-blue: #89b4fa;
+  --ctp-green: #a6e3a1;
+  --ctp-mauve: #cba6f7;
+  --ctp-sky: #89dceb;
+  --ctp-yellow: #f9e2af;
+  --ctp-logo: url("https://raw.githubusercontent.com/IAmJafeth/zen-browser/main/themes/Mocha/Lavender/zen-logo-mocha.svg");
+}

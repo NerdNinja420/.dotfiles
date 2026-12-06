@@ -1,0 +1,22 @@
+-- stylua: ignore start
+-- fast document symbols
+-- vim.keymap.set('n', '<leader>sd', function()
+--   if vim.bo.filetype == 'c' then
+--     vim.cmd [[silent !ctags -R ]]
+--     builtin.current_buffer_tags(require('telescope.themes').get_dropdown {
+--       winblend = 10,
+--       previewer = false,
+--     })
+--   end
+-- end, { desc = '[Search] [D]ocument symbols' })
+
+-- -- Document symbols
+-- vim.keymap.set('n', '<leader>sD', function()
+--   if vim.bo.filetype == 'c' then
+--     vim.cmd [[silent !ctags -R ]]
+--     builtin.current_buffer_tags()
+--   end
+-- end, { desc = '[Search] [D]ocument symbols (Ivy mode)' })
+
+-- Lets you move lines or blocks up and down easily (spec for lua/plugins/init.lua)
+-- { 'matze/vim-move', event = 'BufReadPost' },

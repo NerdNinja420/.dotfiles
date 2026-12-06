@@ -1,0 +1,120 @@
+version = 3
+final_space = true
+
+[palette]
+  blue = '#89B4FA'
+  closer = 'p:os'
+  lavender = '#B4BEFE'
+  os = '#A6ADC8'
+  pink = '#F5C2E7'
+
+[transient_prompt]
+  template = ' '
+  foreground = 'blue'
+  background = 'transparent'
+
+[[blocks]]
+  type = 'prompt'
+  alignment = 'left'
+
+  [[blocks.segments]]
+    template = '{{.Icon}} '
+    foreground = 'p:os'
+    type = 'os'
+    style = 'plain'
+
+    [blocks.segments.properties]
+      cache_duration = 'none'
+
+  [[blocks.segments]]
+    template = '{{ if .SSHSession }}<red></> {{ end }}{{ .UserName }} '
+    foreground = 'p:blue'
+    type = 'session'
+    style = 'plain'
+
+    [blocks.segments.properties]
+      cache_duration = 'none'
+
+  [[blocks.segments]]
+    template = '{{ .Path }} '
+    foreground = 'p:pink'
+    type = 'path'
+    style = 'plain'
+
+    [blocks.segments.properties]
+      cache_duration = 'none'
+      style = 'full'
+
+  [[blocks.segments]]
+    template = '{{ .HEAD }} '
+    foreground = 'p:lavender'
+    type = 'git'
+    style = 'plain'
+
+    [blocks.segments.properties]
+      branch_icon = ' '
+      cache_duration = 'none'
+      cherry_pick_icon = ' '
+      commit_icon = ' '
+      fetch_status = false
+      fetch_upstream_icon = false
+      merge_icon = ' '
+      no_commits_icon = ' '
+      rebase_icon = ' '
+      revert_icon = ' '
+      tag_icon = ' '
+
+  [[blocks.segments]]
+    type = "exit"
+    style = "plain"
+    template = "↩ {{ .Code }} "
+    foreground_templates = [ '{{ if eq .Code 0 }}green{{ end }}', '{{ if ne .Code 0 }}red{{ end }}' ]
+
+[[blocks]]
+  type = 'rprompt'
+  overflow = 'hidden'
+
+  [[blocks.segments]]
+    template = '{{ .FormattedMs }}'
+    foreground = 'yellow'
+    background = 'transparent'
+    type = 'executiontime'
+    style = 'plain'
+
+    [blocks.segments.properties]
+      cache_duration = 'none'
+      threshold = 1000
+
+  [[blocks.segments]]
+    template = ' in <p:blue><b>{{ .Name }}</b></>'
+    foreground = '#CDD6F4'
+    background = 'transparent'
+    type = 'shell'
+    style = 'plain'
+
+    [blocks.segments.properties]
+      cache_duration = 'none'
+
+  [[blocks.segments]]
+    template = ' at <p:blue><b>{{ .CurrentDate | date "15:04:05" }}</b></>'
+    foreground = '#CDD6F4'
+    background = 'transparent'
+    type = 'time'
+    style = 'plain'
+
+    [blocks.segments.properties]
+      cache_duration = 'none'
+
+[[blocks]]
+  type = 'prompt'
+  alignment = 'left'
+
+  [[blocks.segments]]
+    template = ''
+    background = 'transparent'
+    type = 'text'
+    style = 'plain'
+    foreground_templates = [ '{{ if eq .Code 0 }}green{{ end }}', '{{ if ne .Code 0 }}red{{ end }}' ]
+
+    [blocks.segments.properties]
+      cache_duration = 'none'

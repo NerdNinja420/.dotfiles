@@ -1,0 +1,23 @@
+#!/bin/bash
+# sbsign-bootloader — put shim and MOK-signed systemd-boot on the ESP, plus the fallback path
+#
+# Run as root by pacman/hooks/95-sbsign-bootloader.hook whenever systemd or shim-signed changes,
+# and once by zshrc/setup/scripts/secure_boot.sh, which installs it to /usr/local/bin. shim always
+# loads grubx64.efi from its own directory, hence the name. See zshrc/setup/lessons/secure-boot.md.
+
+set -e
+key=/etc/secureboot/MOK.key
+crt=/etc/secureboot/MOK.crt
+shim=/usr/share/shim-signed
+esp=$(bootctl --print-esp-path)
+
+install -Dm644 -t "$esp/EFI/arch" "$shim/shimx64.efi" "$shim/mmx64.efi"
+sbsign --key "$key" --cert "$crt" --output "$esp/EFI/arch/grubx64.efi" \
+    /usr/lib/systemd/boot/efi/systemd-bootx64.efi
+
+# Fallback for when the firmware loses its entries: it runs EFI/BOOT/BOOTX64.EFI, a shim,
+# whose fbx64.efi recreates an entry for every EFI/*/BOOTX64.CSV (UTF-16LE with BOM).
+{ printf '\xff\xfe'; printf 'shimx64.efi,Arch Linux,,This is the boot entry for Arch Linux\n' |
+    iconv -f UTF-8 -t UTF-16LE; } > "$esp/EFI/arch/BOOTX64.CSV"
+install -Dm644 "$shim/shimx64.efi" "$esp/EFI/BOOT/BOOTX64.EFI"
+install -Dm644 -t "$esp/EFI/BOOT" "$shim/fbx64.efi"

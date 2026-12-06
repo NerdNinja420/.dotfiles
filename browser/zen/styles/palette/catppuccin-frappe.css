@@ -1,0 +1,31 @@
+/* Catppuccin Frappé — Lavender accent.
+ *
+ * Registered as a USER_SHEET by ../../autoconfig/zen.cfg, which unregisters the
+ * previous flavor's sheet and registers this one whenever
+ * ~/.local/share/nvim/catppuccin-flavor changes. A USER_SHEET applies to chrome
+ * AND content documents, so this single file feeds both userChrome.css and
+ * userContent.css. Each flavor is a distinct file (and therefore a distinct
+ * URI), which is what keeps Firefox's stylesheet cache from serving the old
+ * palette back after a swap.
+ *
+ * DO NOT reference a color literal anywhere else — add it here instead.
+ */
+:root {
+  --ctp-scheme: dark;
+  --ctp-base: #303446;
+  --ctp-mantle: #292c3c;
+  --ctp-crust: #232634;
+  --ctp-surface0: #414559;
+  --ctp-surface1: #51576d;
+  --ctp-surface2: #626880;
+  --ctp-text: #c6d0f5;
+  --ctp-lavender: #babbf1;
+  --ctp-lavender-hover: #d0d1f6;
+  --ctp-lavender-active: #c6b8f2;
+  --ctp-blue: #8caaee;
+  --ctp-green: #a6d189;
+  --ctp-mauve: #ca9ee6;
+  --ctp-sky: #99d1db;
+  --ctp-yellow: #e5c890;
+  --ctp-logo: url("https://raw.githubusercontent.com/IAmJafeth/zen-browser/main/themes/Frappe/Lavender/zen-logo-frappe.svg");
+}

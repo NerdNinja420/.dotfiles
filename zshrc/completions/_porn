@@ -1,0 +1,13 @@
+#compdef elec prog proj
+
+local -a opts
+local target_dir
+
+case $service in
+  elec) target_dir="$HOME/porn/elec" ;;
+  prog) target_dir="$HOME/porn/prog" ;;
+  proj) target_dir="$HOME/porn/proj" ;;
+esac
+
+opts=($(~/.config/zshrc/programs/navigator/target/release/ayran --complete "$target_dir" "${(@)words[2,CURRENT]}"))
+compadd -S '' -a opts

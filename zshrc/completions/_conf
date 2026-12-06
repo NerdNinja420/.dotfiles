@@ -1,0 +1,7 @@
+#compdef conf
+
+local -a opts
+local target_dir="$HOME/.config"
+
+opts=($(~/.config/zshrc/programs/navigator/target/release/ayran --complete "$target_dir" "${(@)words[2,CURRENT]}"))
+compadd -S '' -a opts

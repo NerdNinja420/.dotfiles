@@ -1,0 +1,16 @@
+/* explorer: cursor bar on the focused row instead of the outlined box */
+.explorer-folders-view .monaco-list:focus .monaco-list-row.focused {
+  outline: none !important;
+  background: var(--codium-accent-soft, var(--vscode-list-hoverBackground)) !important;
+}
+
+.explorer-folders-view .monaco-list:focus .monaco-list-row.focused::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--codium-accent, var(--vscode-focusBorder));
+  border-radius: 0 2px 2px 0;
+}

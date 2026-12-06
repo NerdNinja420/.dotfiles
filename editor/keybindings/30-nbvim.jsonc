@@ -1,0 +1,247 @@
+[
+  // notebooks: enter runs the cell in place from normal mode; shift+enter folds its code, as on the cell list
+  { "key": "shift+enter", "command": "-notebook.cell.executeAndSelectBelow" },
+  {
+    "key": "shift+enter",
+    "command": "nbvim.fold",
+    "args": "editor",
+    "when": "notebookCellListFocused && editorTextFocus && neovim.mode != 'insert'",
+  },
+  {
+    "key": "enter",
+    "command": "notebook.cell.execute",
+    "when": "notebookCellListFocused && !notebookCellExecuting && notebookCellType == 'code' && editorTextFocus && neovim.mode != 'insert'",
+  },
+  // notebooks: esc/enter walk editor(normal) -> cell container -> scroll mode; see docs/nbvim.md
+  // From the editor, <Esc> goes to neovim, which clears a search highlight before leaving the cell
+  {
+    "key": "escape",
+    "command": "vscode-neovim.send",
+    "args": "<Esc>",
+    "when": "notebookEditorFocused && editorTextFocus && neovim.init && neovim.mode == 'normal'",
+  },
+  {
+    "key": "escape",
+    "command": "nbvim.escape",
+    "args": "container",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputFocused",
+  },
+  {
+    "key": "escape",
+    "command": "nbvim.escape",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused",
+  },
+  {
+    "key": "enter",
+    "command": "nbvim.enter",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputFocused",
+  },
+  {
+    "key": "enter",
+    "command": "nbvim.enter",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused",
+  },
+  // \ tops the code or output j/k are on, as it tops the cursor's line in an editor
+  {
+    "key": "\\",
+    "command": "nbvim.topCell",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputFocused",
+  },
+  {
+    "key": "\\",
+    "command": "nbvim.topCell",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused",
+  },
+  // on the cell list, <S-Enter> folds or unfolds what j/k are on, as za does
+  {
+    "key": "shift+enter",
+    "command": "nbvim.fold",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputFocused",
+  },
+  {
+    "key": "shift+enter",
+    "command": "nbvim.fold",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused",
+  },
+  {
+    "key": "j",
+    "command": "nbvim.down",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "k",
+    "command": "nbvim.up",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  // in an output (the mouse put focus there) j/k go on from it
+  {
+    "key": "j",
+    "command": "nbvim.down",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused",
+  },
+  {
+    "key": "k",
+    "command": "nbvim.up",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused",
+  },
+  // : opens neovim's command line also from the cell list and scroll mode, where no cell editor (so
+  // no neovim) has focus; :q, :w and the rest then act on the notebook
+  {
+    "key": "shift+;",
+    "command": "vscode-neovim.send",
+    "args": ":",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  // with the cell list focused, undo is the notebook's own: deleted, moved and added cells
+  {
+    "key": "u",
+    "command": "undo",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "ctrl+r",
+    "command": "redo",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  // za folds what j/k stopped on, like vim: the cell's code, or its output. nbvim queues it behind
+  // j/k, so it acts where they went however fast it follows them
+  { "key": "z a", "command": "nbvim.fold", "when": "notebookEditorFocused && !inputFocus" },
+  // zA folds and zR unfolds every cell's code and output; zA leaves empty outputs, which only a folded one
+  // shows, unfolded
+  { "key": "z shift+a", "command": "nbvim.foldAll", "when": "notebookEditorFocused && !inputFocus" },
+  {
+    "key": "z shift+r",
+    "command": "runCommands",
+    "args": { "commands": ["notebook.cell.expandAllCellInputs", "notebook.cell.expandAllCellOutputs"] },
+    "when": "notebookEditorFocused && !inputFocus",
+  },
+  // in an output the mouse clicked into, za folds that output
+  {
+    "key": "z a",
+    "command": "nbvim.fold",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused",
+  },
+  // <leader>j from the notebook's cell list, as a cell maps it in Neovim; all but js, which splits at the cursor and the cell list has none
+  {
+    "key": "space j a",
+    "command": "notebook.execute",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j k",
+    "command": "notebook.cell.executeCellsAbove",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j j",
+    "command": "notebook.cell.executeCellAndBelow",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j i",
+    "command": "notebook.cancelExecution",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j shift+r",
+    "command": "jupyter.restartkernel",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j shift+a",
+    "command": "jupyter.restartkernelandrunallcells",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j shift+k",
+    "command": "_notebook.selectKernel",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j g",
+    "command": "notebook.revealRunningCell",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j o",
+    "command": "notebook.cell.insertCodeCellBelow",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j shift+o",
+    "command": "notebook.cell.insertCodeCellAbove",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j shift+m",
+    "command": "notebook.cell.insertMarkdownCellBelow",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j m",
+    "command": "notebook.cell.changeToMarkdown",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j y",
+    "command": "notebook.cell.changeToCode",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j d",
+    "command": "notebook.cell.delete",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j c",
+    "command": "notebook.cell.copyDown",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j shift+j",
+    "command": "notebook.cell.joinBelow",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j ]",
+    "command": "notebook.cell.moveDown",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j [",
+    "command": "notebook.cell.moveUp",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j x",
+    "command": "notebook.cell.clearOutputs",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j shift+x",
+    "command": "notebook.clearAllCellsOutputs",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j shift+s",
+    "command": "notebook.cell.toggleOutputScrolling",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j v",
+    "command": "jupyter.openVariableView",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+  {
+    "key": "space j e",
+    "command": "jupyter.notebookeditor.export",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused",
+  },
+]

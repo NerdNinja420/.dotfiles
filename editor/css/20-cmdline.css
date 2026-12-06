@@ -1,0 +1,60 @@
+/* vscode-neovim's cmdline is the only quick input with an Accept (check) button */
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) {
+  background: var(--codium-base, var(--vscode-editor-background)) !important;
+  background-image: none !important;
+  border: 2px solid var(--codium-accent, var(--vscode-focusBorder)) !important;
+  box-shadow: none !important;
+  padding: 6px 8px !important;
+  overflow: visible !important;
+}
+
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) .quick-input-header {
+  padding: 0 !important;
+}
+
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) .monaco-list {
+  padding-bottom: 0 !important;
+}
+
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) .quick-input-message,
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) .quick-input-progress {
+  display: none !important;
+}
+
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) .quick-input-titlebar {
+  position: absolute;
+  top: -0.8em;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 8px !important;
+  background: var(--codium-base, var(--vscode-editor-background)) !important;
+  z-index: 1;
+}
+
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) .quick-input-title {
+  color: var(--codium-accent, var(--vscode-focusBorder));
+  padding: 0 !important;
+}
+
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) .quick-input-left-action-bar,
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) .quick-input-right-action-bar {
+  display: none !important;
+}
+
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) .quick-input-filter::before {
+  content: "\f054";
+  align-self: center;
+  margin: 0 10px 0 6px;
+  color: var(--codium-prompt, var(--vscode-terminal-ansiCyan));
+}
+
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) .monaco-inputbox {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+}
+
+.quick-input-widget:has(.quick-input-titlebar .codicon-check) input {
+  caret-color: var(--codium-caret, var(--vscode-editorCursor-foreground));
+  caret-shape: block;
+}

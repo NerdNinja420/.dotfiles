@@ -1,0 +1,22 @@
+# Open VSX extensions that settings/ configures; setup.mjs installs them, then extensions/.
+asvetliakov.vscode-neovim
+catppuccin.catppuccin-vsc
+catppuccin.catppuccin-vsc-icons
+subframe7536.custom-ui-style
+BrandonKirbyson.vscode-animations
+usernamehw.errorlens
+ExodiusStudios.comment-anchors
+kamikillerto.vscode-colorize
+streetsidesoftware.code-spell-checker
+bierner.markdown-preview-github-styles
+esbenp.prettier-vscode
+ms-python.python
+detachhead.basedpyright
+charliermarsh.ruff
+sumneko.lua
+redhat.java
+rust-lang.rust-analyzer
+llvm-vs-code-extensions.vscode-clangd
+Vue.volar
+svelte.svelte-vscode
+ms-toolsai.jupyter

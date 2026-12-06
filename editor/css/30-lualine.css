@@ -1,0 +1,241 @@
+/* --lualine-* come from window/lualine-offset.js; CSS cannot measure the cards
+   z-index: inside the editor card (panel open) the bar must paint over the editor's own layers
+   (scrollbars 11, overlays 12, notebook cells); sashes (35) and menus stay above it */
+.part.statusbar {
+  --mode: var(--codium-mode-normal, var(--vscode-terminal-ansiBlue));
+  font-size: 12px;
+  pointer-events: none;
+  box-sizing: border-box !important;
+  padding: 0 var(--lualine-right, 0) 0 var(--lualine-left, 0) !important;
+  position: relative;
+  z-index: 30;
+  overflow: visible !important;
+  background: transparent !important;
+  transform: translateY(calc(-1 * var(--lualine-lift, 0px)));
+}
+
+.part.statusbar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--lualine-left, 0);
+  right: var(--lualine-right, 0);
+  background: var(--vscode-editor-background);
+  border: 1px solid
+    var(
+      --modern-ui-editor-border-color,
+      var(--vscode-editor-border, var(--vscode-surface-border, var(--vscode-widget-border, transparent)))
+    );
+  border-top: none;
+  border-radius: 0 0 var(--vscode-cornerRadius-large, 8px) var(--vscode-cornerRadius-large, 8px);
+  pointer-events: none;
+}
+
+/* where the bar went (data-lualine-card, from offset.js): the card it hangs under loses its
+   bottom edge; inside the editor card (the panel is open) it has no edge of its own, and the
+   panel reaches down into the bar's row like the sidebar does */
+html:not([data-lualine-card="panel"]):not([data-lualine-card="inset"])
+  .monaco-workbench.modern-ui.floating-panels
+  .part.editor,
+html:not([data-lualine-card="panel"]):not([data-lualine-card="inset"])
+  .monaco-workbench.modern-ui.floating-panels
+  .part.editor
+  > .content {
+  border-bottom-color: transparent !important;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+html[data-lualine-card="inset"] .monaco-workbench .part.panel.bottom {
+  position: relative;
+  overflow: visible !important;
+}
+
+html[data-lualine-card="panel"] .monaco-workbench.floating-panels .part.panel.bottom,
+html[data-lualine-card="inset"] .monaco-workbench.floating-panels .part.panel.bottom {
+  border-bottom-color: transparent !important;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+html[data-lualine-card="panel"] .part.statusbar::before {
+  background: var(--vscode-panel-background);
+  border-color: var(
+    --modern-ui-floating-card-border-color,
+    var(--vscode-modernPanel-border, var(--vscode-surface-border, var(--vscode-widget-border, transparent)))
+  );
+}
+
+html[data-lualine-card="inset"] .part.statusbar::before {
+  border: none;
+  border-radius: 0 0 calc(var(--vscode-cornerRadius-large, 8px) - 1px)
+    calc(var(--vscode-cornerRadius-large, 8px) - 1px);
+}
+
+html[data-lualine-card="inset"] .monaco-workbench .part.panel.bottom::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: calc(100% + 1px);
+  height: var(--lualine-height, 0);
+  background-color: var(--vscode-panel-background);
+  border: 1px solid
+    var(
+      --modern-ui-floating-card-border-color,
+      var(--vscode-modernPanel-border, var(--vscode-surface-border, var(--vscode-widget-border, transparent)))
+    );
+  border-top: none;
+  border-radius: 0 0 var(--vscode-cornerRadius-large, 8px) var(--vscode-cornerRadius-large, 8px);
+  box-sizing: border-box;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* no tab and action bar above the terminal. VSCodium still sizes the content as if the title
+   were there, so the bottom 32px of the panel stay empty */
+.monaco-workbench .part.panel > .title {
+  display: none !important;
+}
+
+.monaco-workbench .part.statusbar.statusbar:not(:focus).status-border-top::after {
+  display: none !important;
+}
+
+.part.statusbar:has([id="nerdninja420.neovim-codium.lualine.mode-insert"]) {
+  --mode: var(--codium-mode-insert, var(--vscode-terminal-ansiGreen));
+}
+
+.part.statusbar:has([id="nerdninja420.neovim-codium.lualine.mode-visual"]) {
+  --mode: var(--codium-mode-visual, var(--vscode-terminal-ansiMagenta));
+}
+
+.part.statusbar:has([id="nerdninja420.neovim-codium.lualine.mode-replace"]) {
+  --mode: var(--codium-mode-replace, var(--vscode-terminal-ansiRed));
+}
+
+.part.statusbar:has([id="nerdninja420.neovim-codium.lualine.mode-command"]) {
+  --mode: var(--codium-mode-command, var(--vscode-terminal-ansiYellow));
+}
+
+.part.statusbar .statusbar-item:not([id^="nerdninja420.neovim-codium.lualine."]) {
+  display: none !important;
+}
+
+[id^="nerdninja420.neovim-codium.lualine."] {
+  margin: 0 !important;
+  padding: 0 !important;
+  position: relative;
+}
+
+[id^="nerdninja420.neovim-codium.lualine."] .statusbar-item-label,
+[id^="nerdninja420.neovim-codium.lualine."] .statusbar-item-label:hover {
+  padding: 0 12px !important;
+  background: transparent !important;
+  color: inherit !important;
+}
+
+[id^="nerdninja420.neovim-codium.lualine.mode-"] {
+  background: var(--mode);
+  color: var(--codium-base, var(--vscode-editor-background));
+  font-weight: bold;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+  z-index: 2;
+}
+
+[id^="nerdninja420.neovim-codium.lualine.mode-"] .statusbar-item-label {
+  padding-right: 20px !important;
+}
+
+[id="nerdninja420.neovim-codium.lualine.branch"] {
+  background: var(--codium-surface, var(--vscode-editorWidget-background));
+  color: var(--mode);
+  margin-left: -10px !important;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+  z-index: 1;
+}
+
+[id="nerdninja420.neovim-codium.lualine.branch"] .statusbar-item-label {
+  padding: 0 20px 0 22px !important;
+}
+
+[id="nerdninja420.neovim-codium.lualine.file"] {
+  color: var(--codium-text, var(--vscode-foreground));
+}
+
+[id="nerdninja420.neovim-codium.lualine.lsp"] {
+  color: var(--codium-text, var(--vscode-foreground));
+}
+
+[id="nerdninja420.neovim-codium.lualine.progress"] {
+  background: var(--codium-surface, var(--vscode-editorWidget-background));
+  color: var(--mode);
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+  z-index: 1;
+}
+
+[id="nerdninja420.neovim-codium.lualine.progress"] .statusbar-item-label {
+  padding: 0 12px 0 20px !important;
+}
+
+[id="nerdninja420.neovim-codium.lualine.location"] {
+  background: var(--mode);
+  color: var(--codium-base, var(--vscode-editor-background));
+  font-weight: bold;
+  margin-left: -10px !important;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+  z-index: 2;
+}
+
+[id="nerdninja420.neovim-codium.lualine.location"] .statusbar-item-label {
+  padding: 0 12px 0 20px !important;
+}
+
+.monaco-workbench .part.sidebar {
+  position: relative;
+  overflow: visible !important;
+}
+
+.monaco-workbench.monaco-workbench.floating-panels .part.sidebar {
+  border-bottom-color: transparent !important;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+/* the workbench grid clips at the status bar row, which the sidebar extends into */
+.monaco-workbench > .monaco-grid-view,
+.monaco-workbench .monaco-split-view2:not(.part .monaco-split-view2) > .monaco-scrollable-element,
+.monaco-workbench
+  .monaco-split-view2:not(.part .monaco-split-view2)
+  > .monaco-scrollable-element
+  > .split-view-container {
+  overflow: visible !important;
+}
+
+.part.sidebar .monaco-pane-view > .monaco-split-view2 > .monaco-scrollable-element,
+.part.sidebar .monaco-pane-view > .monaco-split-view2 > .monaco-scrollable-element > .split-view-container {
+  overflow: visible !important;
+}
+
+.monaco-workbench .part.sidebar::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: calc(100% + 1px);
+  height: var(--lualine-height, 0);
+  background-color: var(--vscode-surface-background);
+  border: 1px solid var(--modern-ui-floating-card-edge-color, transparent);
+  border-top: none;
+  border-radius: 0 0 var(--vscode-cornerRadius-large, 8px) var(--vscode-cornerRadius-large, 8px);
+  box-sizing: border-box;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.monaco-workbench .part.sidebar > .header-or-footer.footer {
+  position: relative;
+  z-index: 1;
+  transform: translateY(var(--lualine-height, 0));
+}

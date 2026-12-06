@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Catppuccin flavor picker — Rofi custom mode launcher
+# Bound to $mainMod + Ctrl + T via Hyprland
+
+THEMEMODE="$HOME/.config/rofi/scripts/theme/thememode.sh"
+CONF="$HOME/.config/rofi/scripts/theme/thememode.rasi"
+
+rofi -modi "thememode:$THEMEMODE" -show thememode -theme "$CONF"

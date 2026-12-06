@@ -1,0 +1,7 @@
+{
+  "hyprland/window": {
+    "format": "{}",
+    "max-length": 80,
+    "separate-outputs": true,
+  },
+}

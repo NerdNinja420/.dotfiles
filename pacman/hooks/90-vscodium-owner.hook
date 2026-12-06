@@ -1,0 +1,12 @@
+# Installed by zshrc/setup/scripts/vscodium.sh with @USER@ filled in. Custom UI Style patches VSCodium's own files, which
+# every upgrade hands back to root.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = vscodium-bin
+
+[Action]
+Description = Handing the VSCodium install to @USER@ for Custom UI Style...
+When = PostTransaction
+Exec = /usr/bin/chown -R @USER@ /opt/vscodium-bin/resources/app

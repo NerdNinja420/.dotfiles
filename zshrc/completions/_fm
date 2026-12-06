@@ -1,0 +1,3 @@
+#compdef fm
+
+_arguments '(-h --help)'{-h,--help}'[show help]'

@@ -1,0 +1,4 @@
+[alias]
+	# Separate remotes, not two pushurls on origin: a half-rejected push would leave origin/<branch>
+	# at a commit GitHub lacks, and `pull --rebase` fork-point then silently drops local commits.
+	pushall = "!f() { git push origin \"$@\" && git push gitlab \"$@\"; }; f"

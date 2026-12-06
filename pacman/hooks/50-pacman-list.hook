@@ -1,0 +1,12 @@
+# Installed by zshrc/setup/scripts/system_config.sh with @USER@ and @HOME@ filled in.
+# runuser, so a fresh packages.txt is created as the user rather than root.
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Remove
+Target = *
+
+[Action]
+Description = Writing pacman -Qe to packages.txt...
+When = PostTransaction
+Exec = /usr/bin/runuser -u @USER@ -- /bin/sh -c "/usr/bin/pacman -Qe > @HOME@/.config/zshrc/setup/scripts/packages.txt"

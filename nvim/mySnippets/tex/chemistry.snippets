@@ -1,0 +1,49 @@
+# to check if a snippet should expand 
+# accourding to there positsion and context
+global !p
+def math():
+    return vim.eval('vimtex#syntax#in_mathzone()') == '1'
+
+def comment(): 
+    return vim.eval('vimtex#syntax#in_comment()') == '1'
+
+def env(name):
+    [x,y] = vim.eval("vimtex#env#is_inside('" + name + "')") 
+    return x != '0' and x != '0'
+endglobal
+
+
+# rightarrow
+snippet cee "chem" wA
+\ce{$1}$0 
+endsnippet
+
+# overset 
+snippet ovv "chem" wA
+\overset{$1}{$2} $0 
+endsnippet
+
+# italic text 
+snippet tit "chem" wA
+\textit{$1}$0 
+endsnippet
+
+# bold text 
+snippet tif "chem" wA
+\textbf{${1:${VISUAL}}}$0 
+endsnippet
+
+# underlined text 
+snippet tiu "chem" wA
+\underline{${1:${VISUAL}}}$0 
+endsnippet
+
+# overlined text 
+snippet tio "chem" wA
+\overline{${1:${VISUAL}}}$0 
+endsnippet
+
+# italic and chemistry env 
+snippet ic "chem" wA
+\textit{\ce{$1}}$0 
+endsnippet

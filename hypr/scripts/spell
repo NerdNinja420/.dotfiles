@@ -1,0 +1,627 @@
+#!/usr/bin/env python3
+"""spell: find a word from a rough spelling and copy it."""
+
+import curses
+import locale
+import subprocess
+import sys
+from difflib import SequenceMatcher, get_close_matches
+from pathlib import Path
+
+HELP = """\
+Usage: spell
+
+Finds a word from a rough spelling and copies it. The dictionary is ranked against the input live on every
+keystroke: the exact word, then prefixes, then substrings, then the nearest by edit distance, where swapping
+two letters counts as one edit. The rofi words picker cannot do that: a rofi script mode is called on start
+and on selection only, never on input, so a misspelling there dead-ends on an empty list. Owning the input
+loop is why this is a TUI. Tab searches the meanings instead, live as well.
+
+It runs in the spell pypr scratchpad (SUPER+SHIFT+S). Copying or dismissing hides the scratchpad instead of
+exiting, so the dictionary, words/words.txt built by words/gen-words.py, is read once per session and not
+once per lookup.
+
+Examples:
+  open the picker                   `spell`
+
+Options:
+  -h, --help                show this help
+
+Keys:
+  Enter                     copy the highlighted word and hide
+  Tab                       switch between searching the words and searching their meanings
+  Up/Down, Ctrl-P/Ctrl-N    move through the results
+  Ctrl-U                    delete to the start of the input
+  Ctrl-W                    delete the word before the cursor
+  Esc                       vim normal mode on the input; Esc again, or SUPER+BACKSPACE, hides
+  Ctrl-C                    quit
+
+Normal mode keys:
+  h l w b e 0 ^ $           move the cursor
+  x X D C s S               delete or change, as in vim
+  d, c + motion; dd, cc     delete or change over a motion, or the whole input
+  i a I A                   back to typing
+  v                         select, then x or d delete, c or s change, y copy, o go to the other end
+  j k                       move through the results
+  H L                       pan the rows sideways, to read a definition past the edge
+"""
+
+WORDS_FILE = Path(__file__).resolve().parent / "words" / "words.txt"
+LIMIT = 15
+LEN_SLACK = 2
+
+ICON = "\uf002"  # same nerd-font magnifier rofi puts left of its search bar
+LABEL = "Spell"
+MEANING_LABEL = "Meaning"
+
+# Colours are ANSI palette indices, never literal RGB, so kitty supplies them
+# and the active Catppuccin flavour applies without this knowing about themes.
+PAIR_MATCH, PAIR_ACCENT, PAIR_DIM = 1, 2, 3
+# The current line is fzf's bg+: a *subtle* band, darker than the text on it,
+# not a pale one. color0 (#494D64) is the closest slot to the terminal's own
+# background; the text over it stays the terminal foreground, so it reads as
+# brighter than the surrounding rows rather than inverted.
+PAIR_WORD, PAIR_CUR, PAIR_CUR_MATCH, PAIR_CUR_DIM = 4, 5, 6, 7
+CUR_MARK = "▎"  # fzf's pointer column
+PAD = "spell"  # the pypr scratchpad this runs in
+
+BOX = {"tl": "╭", "tr": "╮", "bl": "╰", "br": "╯", "h": "─", "v": "│"}
+
+
+def damerau(a: str, b: str) -> int:
+    """Optimal string alignment distance: an adjacent swap counts as one edit."""
+    la, lb = len(a), len(b)
+    prev2: list[int] = []
+    prev = list(range(lb + 1))
+    for i in range(1, la + 1):
+        cur = [i] + [0] * lb
+        for j in range(1, lb + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                cur[j] = min(cur[j], prev2[j - 2] + 1)
+        prev2, prev = prev, cur
+    return prev[lb]
+
+
+def match_positions(query: str, word: str) -> list[int]:
+    """Which characters of `word` the query accounts for.
+
+    A contiguous run when the query is a substring — the common case, and the
+    one worth showing plainly. Otherwise the shared blocks, so a misspelling
+    still marks the letters it got right: "exceieve" lights "exce..ive" of
+    "excessive". A strict subsequence would highlight nothing at all for
+    exactly the typos this tool exists for.
+    """
+    q, w = query.strip().lower(), word.lower()
+    if not q:
+        return []
+    at = w.find(q)
+    if at >= 0:
+        return list(range(at, at + len(q)))
+    out: list[int] = []
+    for block in SequenceMatcher(None, q, w).get_matching_blocks():
+        out.extend(range(block.b, block.b + block.size))
+    return out
+
+
+def term_positions(terms: str, text: str) -> set[int]:
+    """Every character of `text` covered by any of the whitespace-separated
+    terms, for highlighting a definition in meaning mode."""
+    low = text.lower()
+    out: set[int] = set()
+    for term in terms.split():
+        start = low.find(term)
+        while start >= 0:
+            out.update(range(start, start + len(term)))
+            start = low.find(term, start + 1)
+    return out
+
+
+def _cls(ch: str) -> int:
+    """vim's character classes for word motions: blank, keyword, other."""
+    if ch.isspace():
+        return 0
+    return 1 if ch.isalnum() or ch == "_" else 2
+
+
+def word_fwd(s: str, i: int) -> int:
+    """w: start of the next word."""
+    n = len(s)
+    if i >= n:
+        return n
+    c = _cls(s[i])
+    if c:
+        while i < n and _cls(s[i]) == c:
+            i += 1
+    while i < n and s[i].isspace():
+        i += 1
+    return i
+
+
+def word_end(s: str, i: int) -> int:
+    """e: last character of this or the next word."""
+    n = len(s)
+    i += 1
+    while i < n and s[i].isspace():
+        i += 1
+    if i >= n:
+        return max(n - 1, 0)
+    c = _cls(s[i])
+    while i + 1 < n and _cls(s[i + 1]) == c:
+        i += 1
+    return i
+
+
+def word_back(s: str, i: int) -> int:
+    """b: start of this or the previous word."""
+    i -= 1
+    while i > 0 and s[i].isspace():
+        i -= 1
+    if i <= 0:
+        return 0
+    c = _cls(s[i])
+    while i > 0 and _cls(s[i - 1]) == c:
+        i -= 1
+    return i
+
+
+def motion(key, s: str, pos: int) -> tuple[int, bool] | None:
+    """Where a motion key lands, and whether an operator includes that character."""
+    if key in ("h", curses.KEY_LEFT):
+        return max(pos - 1, 0), False
+    if key in ("l", curses.KEY_RIGHT):
+        return min(pos + 1, len(s)), False
+    if key == "0":
+        return 0, False
+    if key == "^":
+        return len(s) - len(s.lstrip()), False
+    if key == "$":
+        return len(s), False
+    if key == "w":
+        return word_fwd(s, pos), False
+    if key == "b":
+        return word_back(s, pos), False
+    if key == "e":
+        return word_end(s, pos), True
+    return None
+
+
+def set_cursor_shape(block: bool) -> None:
+    """DECSCUSR, as nvim sends it: steady block in normal mode, blinking bar in insert."""
+    sys.stdout.write("\x1b[2 q" if block else "\x1b[5 q")
+    sys.stdout.flush()
+
+
+def hide() -> None:
+    """Park the scratchpad instead of exiting. Leaving the process alive keeps
+    the 68k-line dictionary loaded; exiting would re-read and re-parse it on
+    every lookup, and kitty would outlive it anyway (close_on_child_death is
+    off by default, so an empty window would be left behind)."""
+    subprocess.run(["pypr", "hide", PAD], check=False)
+
+
+def load() -> tuple[list[str], dict[str, str]]:
+    words: list[str] = []
+    defs: dict[str, str] = {}
+    with WORDS_FILE.open(encoding="utf-8") as f:
+        for line in f:
+            word, _, defn = line.rstrip("\n").partition(" — ")
+            words.append(word)
+            defs[word] = defn
+    return words, defs
+
+
+def _fuzzy(q: str, pool: list[str], limit: int) -> list[str]:
+    """difflib picks candidates cheaply but ranks by a ratio that treats a
+    transposition as two edits, scoring "relieve" over "receive" for "recieve".
+    Re-rank its shortlist by Damerau, breaking ties on the ratio."""
+    shortlist = get_close_matches(q, pool, n=limit * 3, cutoff=0.5)
+    shortlist.sort(key=lambda w: (damerau(q, w), -SequenceMatcher(None, q, w).ratio(), len(w), w))
+    return shortlist[:limit]
+
+
+def rank_meanings(terms: str, words: list[str], defs: dict[str, str]) -> list[str]:
+    """Words whose definition contains every whitespace-separated term."""
+    wanted = terms.split()
+    if not wanted:
+        return []
+    out: list[str] = []
+    for w in words:  # shortest word first, as words.txt is ordered
+        low = defs.get(w, "").lower()
+        if all(t in low for t in wanted):
+            out.append(w)
+            if len(out) >= LIMIT:
+                break
+    return out
+
+
+def rank(query: str, words: list[str], defs: dict[str, str], meaning: bool = False) -> list[str]:
+    """Exact, then prefix, then substring, then nearest by edit distance.
+
+    The scans are ~2ms over 68k words, but the fuzzy pass is ~96ms across all of
+    them — far too slow to run on every keystroke. Restricting it to words of a
+    similar length starting with the same letter brings it to ~5ms, and the
+    unrestricted pass is kept as a fallback for when the first letter is the
+    typo, where nothing cheaper has matched anyway.
+    """
+    if meaning:
+        return rank_meanings(query.strip().lower(), words, defs)
+    q = query.strip().lower()
+    if not q:
+        return []
+
+    out: list[str] = []
+    seen: set[str] = set()
+
+    def add(word: str) -> None:
+        if word not in seen:
+            seen.add(word)
+            out.append(word)
+
+    if q in defs:
+        add(q)
+    for w in words:  # words.txt is shortest-first, so these arrive shortest-first
+        if len(out) >= LIMIT:
+            return out[:LIMIT]
+        if w.startswith(q):
+            add(w)
+    for w in words:
+        if len(out) >= LIMIT:
+            return out[:LIMIT]
+        if q in w:
+            add(w)
+
+    near = [w for w in words if abs(len(w) - len(q)) <= LEN_SLACK]
+    for w in _fuzzy(q, [w for w in near if w[:1] == q[:1]], LIMIT):
+        add(w)
+    if len(out) < 3 and len(q) >= 3:
+        for w in _fuzzy(q, near, LIMIT):
+            add(w)
+    return out[:LIMIT]
+
+
+def colour(pair: int) -> int:
+    """Attribute for a pair, or plain text if the terminal has no colour."""
+    try:
+        return curses.color_pair(pair)
+    except curses.error:
+        return curses.A_NORMAL
+
+
+def put(win, y: int, x: int, text: str, attr: int = curses.A_NORMAL) -> None:
+    """addstr that tolerates the edges.
+
+    Writing the last cell of the last row makes curses advance the cursor
+    off-screen and return ERR. Only that one cell needs insstr, which does not
+    move the cursor; using it anywhere else shifts the rest of the line right.
+    """
+    if not text:
+        return
+    height, width = win.getmaxyx()
+    if not (0 <= y < height) or not (0 <= x < width):
+        return
+    text = text[: width - x]
+    try:
+        if y == height - 1 and x + len(text) >= width and len(text) > 1:
+            win.addstr(y, x, text[:-1], attr)
+            win.insstr(y, x + len(text) - 1, text[-1], attr)
+        else:
+            win.addstr(y, x, text, attr)
+    except curses.error:
+        pass
+
+
+def box(win, top: int, left: int, height: int, width: int, title: str = "",
+        attr: int = curses.A_NORMAL, title_attr: int | None = None) -> None:
+    """Rounded frame. Drawn by hand rather than with curses.box(), which uses the
+    ACS line set and renders as dashes in some terminals."""
+    b = BOX
+    put(win, top, left, b["tl"] + b["h"] * (width - 2) + b["tr"], attr)
+    for y in range(top + 1, top + height - 1):
+        put(win, y, left, b["v"], attr)
+        put(win, y, left + width - 1, b["v"], attr)
+    put(win, top + height - 1, left, b["bl"] + b["h"] * (width - 2) + b["br"], attr)
+    if title:
+        put(win, top, left + 2, f" {title} ", attr if title_attr is None else title_attr)
+
+
+def row_cells(word: str, definition: str, word_hits: set[int], def_hits: set[int],
+              word_attr: int, hit_attr: int, def_attr: int) -> list[tuple[str, int]]:
+    """The whole row as (character, attribute), before horizontal scrolling.
+
+    Built in full rather than pre-truncated so h/l can pan across it: the slice
+    taken for display is the only place the window width applies.
+    """
+    cells = [(ch, hit_attr if j in word_hits else word_attr) for j, ch in enumerate(word)]
+    cells += [(" ", def_attr), (" ", def_attr)]
+    cells += [(ch, hit_attr if j in def_hits else def_attr) for j, ch in enumerate(definition)]
+    return cells
+
+
+def draw(stdscr, query: str, results: list[str], defs: dict[str, str], sel: int,
+         hscroll: int = 0, meaning: bool = False, nav: bool = False, pos: int = 0,
+         anchor: int | None = None) -> None:
+    """Laid out like the rofi pickers: a square holding the search icon, the
+    input beside it, the results below."""
+    stdscr.erase()
+    height, width = stdscr.getmaxyx()
+    if width < 26 or height < 6:
+        put(stdscr, 0, 0, "window too small"[: max(width - 1, 0)])
+        stdscr.refresh()
+        return
+
+    dim, accent, match = colour(PAIR_DIM), colour(PAIR_ACCENT), colour(PAIR_MATCH)
+
+    icon_w, gap = 6, 1
+    search_x = icon_w + gap
+    search_w = width - search_x
+
+    box(stdscr, 0, 0, 3, icon_w, attr=dim)
+    put(stdscr, 1, 2, ICON, accent)
+
+    box(stdscr, 0, search_x, 3, search_w, MEANING_LABEL if meaning else LABEL,
+        attr=dim, title_attr=accent | curses.A_BOLD)
+    # vim-style mode flag, right-aligned on the same border
+    flag = " -- VISUAL " if anchor is not None else " -- NORMAL (j/k, ESC) " if nav else " -- INSERT "
+    flag_x = search_x + search_w - len(flag) - 2
+    if flag_x > search_x + len(LABEL) + 5:
+        put(stdscr, 0, flag_x, flag, accent)
+    room = max(search_w - 5, 1)
+    start = max(0, pos - room + 1)
+    put(stdscr, 1, search_x + 2, query[start : start + room])
+    if anchor is not None:
+        lo, hi = sorted((anchor, pos))
+        for i in range(max(lo, start), min(hi + 1, start + room, len(query))):
+            put(stdscr, 1, search_x + 2 + i - start, query[i], colour(PAIR_CUR))
+    cursor_x = search_x + 2 + pos - start
+
+    list_h = max(height - 3, 3)
+    box(stdscr, 3, 0, list_h, width, attr=dim)
+    inner = width - 4
+
+    if not results:
+        put(stdscr, 4, 2, ("type a word" if not query.strip() else "no match")[:inner], dim)
+
+    # scroll so the selection is always on screen; without this the cursor walks
+    # past the last drawn row and vanishes
+    visible = max(list_h - 2, 1)
+    top = max(0, min(sel - visible + 1, max(len(results) - visible, 0)))
+    q = query.strip().lower()
+    for i, word in enumerate(results[top : top + visible]):
+        row = 4 + i
+        current = top + i == sel
+        cur_bg = colour(PAIR_CUR)
+        if current:  # fill first so the band spans the row, like fzf's bg+
+            put(stdscr, row, 1, " " * (inner + 1), cur_bg)
+            put(stdscr, row, 1, CUR_MARK, colour(PAIR_CUR_MATCH))
+
+        definition = defs.get(word, "")
+        # whichever field is being searched is the one that lights up
+        word_hits = set() if meaning else set(match_positions(q, word))
+        def_hits = term_positions(q, definition) if meaning else set()
+        cells = row_cells(
+            word, definition, word_hits, def_hits,
+            word_attr=(cur_bg | curses.A_BOLD) if current else colour(PAIR_WORD),
+            hit_attr=(colour(PAIR_CUR_MATCH) | curses.A_BOLD) if current else match,
+            def_attr=colour(PAIR_CUR_DIM) if current else dim,
+        )
+        for k in range(inner):
+            idx = hscroll + k
+            if idx >= len(cells):
+                break
+            ch, attr = cells[idx]
+            put(stdscr, row, 2 + k, ch, attr)
+    try:
+        stdscr.move(1, cursor_x)
+    except curses.error:
+        pass
+    stdscr.refresh()
+
+
+def main(stdscr) -> int:
+    curses.curs_set(1)
+    curses.set_escdelay(25)  # the default 1 s wait for an escape sequence delays Esc itself
+    stdscr.keypad(True)
+    try:  # otherwise curses paints white-on-black over the terminal's colours
+        curses.start_color()
+        curses.use_default_colors()
+        curses.init_pair(PAIR_MATCH, curses.COLOR_RED, -1)
+        curses.init_pair(PAIR_ACCENT, curses.COLOR_BLUE, -1)
+        bright = curses.COLORS >= 16
+        curses.init_pair(PAIR_DIM, 8 if bright else curses.COLOR_WHITE, -1)
+        band = curses.COLOR_BLACK  # color0, the subtlest slot above the bg
+        # muted, so the current row's default-foreground reads as brighter
+        curses.init_pair(PAIR_WORD, 7 if bright else curses.COLOR_WHITE, -1)
+        curses.init_pair(PAIR_CUR, -1, band)
+        curses.init_pair(PAIR_CUR_MATCH, curses.COLOR_RED, band)
+        # the active row reads light throughout; only the other rows stay grey
+        curses.init_pair(PAIR_CUR_DIM, -1, band)
+    except curses.error:
+        pass
+
+    words, defs = load()
+
+    query, pos, sel, results = "", 0, 0, []
+    hscroll, meaning, nav = 0, False, False
+    op = ""  # pending d or c, waiting for its motion
+    anchor: int | None = None  # visual mode's other end
+    stale = False  # query changed since results were ranked
+    HSTEP = 8
+
+    def reset() -> None:
+        nonlocal query, pos, sel, results, hscroll, nav, op, anchor
+        query, pos, sel, results, hscroll, nav, op, anchor = "", 0, 0, [], 0, False, "", None
+
+    def normal_clamp(i: int) -> int:
+        return max(0, min(i, len(query) - 1))
+
+    def results_key(key) -> bool:
+        """j/k and H/L act on the results in normal and visual mode alike."""
+        nonlocal sel, hscroll
+        if key in ("j", curses.KEY_DOWN):
+            sel = min(sel + 1, max(len(results) - 1, 0))
+        elif key in ("k", curses.KEY_UP):
+            sel = max(sel - 1, 0)
+        elif key == "H":
+            hscroll = max(hscroll - HSTEP, 0)
+        elif key == "L":
+            # stop at the longest row on screen, so L cannot pan into blank
+            longest = max((len(w) + 2 + len(defs.get(w, "")) for w in results), default=0)
+            hscroll = min(hscroll + HSTEP, max(longest - HSTEP, 0))
+        else:
+            return False
+        return True
+
+    while True:
+        draw(stdscr, query, results, defs, sel, hscroll, meaning, nav, pos, anchor)
+        set_cursor_shape(nav)
+        try:
+            key = stdscr.get_wch()
+        except KeyboardInterrupt:
+            return 1
+        except curses.error:
+            continue
+
+        if key == "\x03":  # Ctrl-C quits outright
+            return 1
+        if key == "\t":  # switch which field is searched
+            meaning = not meaning
+            sel, hscroll = 0, 0
+            results = rank(query, words, defs, meaning)
+            continue
+        if key in ("\n", "\r", curses.KEY_ENTER):
+            if results:
+                subprocess.run(["wl-copy", "--", results[sel]], check=False)
+                hide()
+                reset()
+            continue
+        if key == "\x1b":  # back to normal mode, or hide when already there
+            if nav and anchor is None and not op:
+                hide()
+                reset()
+                continue
+            if not nav:
+                pos = max(pos - 1, 0)
+            nav, op, anchor = True, "", None
+            continue
+
+        before = query
+        if nav and anchor is not None:
+            landing = motion(key, query, pos)
+            lo, hi = sorted((anchor, pos))
+            if landing is not None:
+                pos = normal_clamp(landing[0])
+            elif key == "o":
+                anchor, pos = pos, anchor
+            elif key in ("x", "d", "c", "s"):
+                query, pos, anchor = query[:lo] + query[hi + 1 :], lo, None
+                if key in ("c", "s"):
+                    nav = False
+                else:
+                    pos = normal_clamp(pos)
+            elif key == "y":
+                subprocess.run(["wl-copy", "--", query[lo : hi + 1]], check=False)
+                pos, anchor = lo, None
+            elif key == "v":
+                anchor = None
+            else:
+                results_key(key)
+        elif nav and op:
+            if key == op:  # dd, cc
+                start, end = 0, len(query)
+            else:
+                if op == "c" and key == "w" and query[pos : pos + 1].strip():
+                    key = "e"  # vim's cw changes to the end of the word
+                landing = motion(key, query, pos)
+                if landing is None:
+                    op = ""
+                    continue
+                target, inclusive = landing
+                start, end = sorted((pos, target))
+                if inclusive:
+                    end += 1
+            query, pos = query[:start] + query[end:], start
+            if op == "c":
+                nav = False
+            else:
+                pos = normal_clamp(pos)
+            op = ""
+        elif nav:
+            landing = motion(key, query, pos)
+            if landing is not None:
+                pos = normal_clamp(landing[0])
+            elif key in ("d", "c"):
+                op = key
+            elif key == "v" and query:
+                anchor = pos
+            elif key == "x":
+                query = query[:pos] + query[pos + 1 :]
+                pos = normal_clamp(pos)
+            elif key == "X" and pos > 0:
+                query, pos = query[: pos - 1] + query[pos:], pos - 1
+            elif key in ("D", "C"):
+                query = query[:pos]
+                if key == "C":
+                    nav = False
+                else:
+                    pos = normal_clamp(pos)
+            elif key == "s":
+                query, nav = query[:pos] + query[pos + 1 :], False
+            elif key == "S":
+                query, pos, nav = "", 0, False
+            elif key == "i":
+                nav = False
+            elif key == "a":
+                pos, nav = min(pos + 1, len(query)), False
+            elif key == "I":
+                pos, nav = len(query) - len(query.lstrip()), False
+            elif key == "A":
+                pos, nav = len(query), False
+            else:
+                results_key(key)
+        elif key in (curses.KEY_BACKSPACE, "\x7f", "\b"):
+            if pos > 0:
+                query, pos = query[: pos - 1] + query[pos:], pos - 1
+        elif key == curses.KEY_LEFT:
+            pos = max(pos - 1, 0)
+        elif key == curses.KEY_RIGHT:
+            pos = min(pos + 1, len(query))
+        elif key in (curses.KEY_UP, "\x10"):  # Ctrl-P
+            sel = max(sel - 1, 0)
+        elif key in (curses.KEY_DOWN, "\x0e"):  # Ctrl-N
+            sel = min(sel + 1, max(len(results) - 1, 0))
+        elif key == "\x15":  # Ctrl-U
+            query, pos = query[pos:], 0
+        elif key == "\x17":  # Ctrl-W
+            start = word_back(query, pos)
+            query, pos = query[:start] + query[pos:], start
+        elif isinstance(key, str) and key.isprintable():
+            query, pos = query[:pos] + key + query[pos:], pos + 1
+
+        if query != before:
+            sel, hscroll, stale = 0, 0, True
+        if not stale:
+            continue
+
+        # Another key already waiting may replace this query; skip the ranking
+        # rather than pay for a result nobody will see. stale keeps it owed.
+        stdscr.nodelay(True)
+        pending = stdscr.getch()
+        stdscr.nodelay(False)
+        if pending != -1:
+            curses.ungetch(pending)
+            continue
+        results, stale = rank(query, words, defs, meaning), False
+        sel = min(sel, max(len(results) - 1, 0))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+        print(HELP, end="")
+        sys.exit(0)
+    # curses emits the box-drawing characters as '?' without this
+    locale.setlocale(locale.LC_ALL, "")
+    if not WORDS_FILE.exists():
+        sys.exit(f"missing {WORDS_FILE} — build it with words/gen-words.py")
+    sys.exit(curses.wrapper(main))

@@ -1,0 +1,219 @@
+/* notebook cells are list rows too: no slide-in, indent or hover shade */
+.notebookOverlay .monaco-list-row {
+  animation: none !important;
+  transform: none !important;
+}
+
+.notebookOverlay .monaco-list-row:hover {
+  background: none !important;
+}
+
+/* notebook: no run button, execution count or output "..." left of cells; the gutter shrinks
+   to the active-cell bar (outputs follow via webview.stylesheet) */
+.notebookOverlay .monaco-list-row .run-button-container,
+.notebookOverlay .monaco-list-row .execution-count-label,
+.notebookOverlay .output .cell-output-toolbar {
+  display: none !important;
+}
+
+.notebookOverlay .monaco-list-rows > .code-cell-row div.cell.code {
+  margin-left: 16px !important;
+}
+
+.notebookOverlay .monaco-list .monaco-list-row.code-cell-row .cell-focus-indicator-left {
+  width: 16px !important;
+}
+
+.notebookOverlay .output,
+.notebookOverlay .output-show-more-container {
+  margin-left: 16px !important;
+}
+
+/* Every cell has a grey side bar beside its code and one beside its output; the part j/k
+   (nbvim) are on is lit. The row comes from window/nbvim-bars.js (.nbvim-code/.nbvim-output),
+   not VS Code's .focused, which moves a frame apart from the part. nbvim-focus (window/nbvim-bars.js) marks
+   the notebook holding focus, a clicked output included. While nbvim's mark
+   (nerdninja420.neovim-codium.position) is missing, VS Code's own bars apply. */
+.monaco-workbench:has([id="nerdninja420.neovim-codium.position"])
+  .notebookOverlay
+  .monaco-list
+  .monaco-list-row
+  .cell-focus-indicator-left
+  .codeOutput-focus-indicator-container {
+  display: block !important;
+}
+
+/* the output part of a cell without outputs, or of a markdown cell, is empty */
+.monaco-workbench:has([id="nerdninja420.neovim-codium.position"])
+  .notebookOverlay
+  .monaco-list
+  .monaco-list-row
+  .cell-focus-indicator-left
+  .codeOutput-focus-indicator-container:is(:not([style*="height"]), [style*="height: 0px"]) {
+  display: none !important;
+}
+
+.monaco-workbench:has([id="nerdninja420.neovim-codium.position"])
+  .notebookOverlay
+  .monaco-list
+  .monaco-list-rows
+  .monaco-list-row
+  .cell-inner-container
+  .cell-focus-indicator-left
+  .codeOutput-focus-indicator-container
+  .codeOutput-focus-indicator {
+  border-color: var(--vscode-editorLineNumber-foreground) !important;
+}
+
+.monaco-workbench
+  .notebookOverlay.nbvim-focus
+  .monaco-list
+  .monaco-list-rows
+  .monaco-list-row.nbvim-code
+  .cell-inner-container
+  .cell-focus-indicator-left
+  .codeOutput-focus-indicator-container
+  .codeOutput-focus-indicator.code-focus-indicator,
+.monaco-workbench
+  .notebookOverlay.nbvim-focus
+  .monaco-list
+  .monaco-list-rows
+  .monaco-list-row.nbvim-output
+  .cell-inner-container
+  .cell-focus-indicator-left
+  .codeOutput-focus-indicator-container
+  .codeOutput-focus-indicator.output-focus-indicator {
+  border-color: var(--nbvim-lit) !important;
+}
+
+/* the lit bar takes the theme's focus colour in a cell editor and on a clicked output, --codium-editing
+   where j/k step; data-nbvim-level (window/nbvim-bars.js) is editor, output, cells or scroll */
+.notebookOverlay {
+  --nbvim-lit: var(--vscode-notebook-focusedCellBorder);
+}
+
+.notebookOverlay[data-nbvim-level="cells"] {
+  --nbvim-lit: var(--codium-editing, var(--vscode-notebook-focusedCellBorder));
+}
+
+/* In scroll mode every side bar takes --codium-scroll, the lit one included: j/k scroll the notebook, and
+   the cell list's stale focus means nothing until <Enter> picks a visible cell. */
+.monaco-workbench:has([id="nerdninja420.neovim-codium.position"])
+  .notebookOverlay.nbvim-focus[data-nbvim-level="scroll"]
+  .monaco-list
+  .monaco-list-rows
+  .monaco-list-row
+  .cell-inner-container
+  .cell-focus-indicator-left
+  .codeOutput-focus-indicator-container
+  .codeOutput-focus-indicator:is(.code-focus-indicator, .output-focus-indicator) {
+  border-color: var(--codium-scroll, var(--vscode-terminal-ansiYellow)) !important;
+}
+
+/* The output's side bar spans the output (the output itself is in a webview below the rows), so
+   it draws a clicked output's border, blue as the code's (.cell-editor-part::before) is in its
+   editor, and a fold button just right of it, clear of the output: a click on it is a click on
+   the side bar, which folds the output. 100cqw is the row's width; the code box sits 16px in
+   from its left and 44px from its right.
+   The side bars go above the output's own layer (z-index 27) to take the click on a folded one. */
+.notebookOverlay .monaco-list-row.code-cell-row {
+  container-type: inline-size;
+}
+
+.monaco-workbench .notebookOverlay .monaco-list .monaco-list-row .cell-focus-indicator-left {
+  z-index: 28;
+}
+
+.monaco-workbench
+  .notebookOverlay
+  .monaco-list
+  .monaco-list-row
+  .cell-focus-indicator-left
+  > .codeOutput-focus-indicator-container:has(> .output-focus-indicator)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  height: 100%;
+  left: 16px;
+  width: calc(100cqw - 60px);
+  border-radius: var(--vscode-cornerRadius-medium);
+  outline: 1px solid var(--vscode-notebook-focusedEditorBorder);
+  outline-offset: -1px;
+  pointer-events: none;
+  display: none;
+}
+
+.monaco-workbench
+  .notebookOverlay.nbvim-focus[data-nbvim-level="output"]
+  .monaco-list
+  .monaco-list-row.nbvim-output
+  .cell-focus-indicator-left
+  > .codeOutput-focus-indicator-container:has(> .output-focus-indicator)::after {
+  display: block;
+}
+
+.monaco-workbench
+  .notebookOverlay
+  .monaco-list
+  .monaco-list-row
+  .cell-focus-indicator-left
+  > .codeOutput-focus-indicator-container:has(> .output-focus-indicator)::before {
+  content: "\eaf5";
+  /* biome-ignore lint/a11y/useGenericFontNames: an icon font, which no generic family stands in for */
+  font: normal normal normal 16px / 22px codicon;
+  text-align: center;
+  color: var(--vscode-icon-foreground);
+  position: absolute;
+  top: 0;
+  left: calc(100cqw - 41px);
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  cursor: pointer;
+  visibility: hidden;
+}
+
+/* shown on the active output, the one under the pointer, and a folded one, which unfolds */
+.monaco-workbench
+  .notebookOverlay
+  .monaco-list
+  .monaco-list-row:is(.nbvim-output, :has(.cell-output-hover), :has(.output-collapsed))
+  .cell-focus-indicator-left
+  > .codeOutput-focus-indicator-container:has(> .output-focus-indicator)::before {
+  visibility: visible;
+}
+
+.monaco-workbench
+  .notebookOverlay
+  .monaco-list
+  .monaco-list-row:has(.output-collapsed)
+  .cell-focus-indicator-left
+  > .codeOutput-focus-indicator-container:has(> .output-focus-indicator)::before {
+  content: "\eb73";
+}
+
+.monaco-workbench
+  .notebookOverlay
+  .monaco-list
+  .monaco-list-row
+  .cell-focus-indicator-left
+  > .codeOutput-focus-indicator-container:has(> .output-focus-indicator):hover::before {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+/* Under the Interactive Window kernel (extensions/iw) outputs go to the window beside the notebook, so a cell
+   shows no output part: no side bar, fold button or "Outputs are collapsed". Its kernel button's aria-label
+   is the kernel's description. */
+.monaco-workbench
+  .notebookOverlay:has(
+    > .notebook-toolbar-container
+      .kernel-action-view-item
+      [aria-label*="in an Interactive Window beside the notebook"]
+  )
+  .monaco-list-row
+  :is(
+    .output,
+    .cell-focus-indicator-left > .codeOutput-focus-indicator-container:has(> .output-focus-indicator)
+  ) {
+  display: none !important;
+}

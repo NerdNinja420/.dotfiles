@@ -1,0 +1,27 @@
+# FPGAwars rules for the FPGA boards and programmers apio flashes, copied from apio 1.4.0's
+# apio/resources/80-fpga-ftdi.rules. Arch has no plugdev or dialout group: uaccess grants the
+# access, and uucp is its serial group.
+
+ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6010", MODE="0660", TAG+="uaccess"
+ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6014", MODE="0660", TAG+="uaccess"
+ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6015", MODE="0660", TAG+="uaccess"
+ATTRS{idVendor}=="1209", ATTRS{idProduct}=="5af0", MODE="0660", TAG+="uaccess"
+ATTRS{idVendor}=="1209", ATTRS{idProduct}=="5bf0", MODE="0660", TAG+="uaccess"
+
+# Ulx3s boards
+# -- fujprog libusb access
+ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6015", MODE="666", GROUP="uucp"
+# -- For usb-serial tty device
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6015", MODE="664", GROUP="uucp" 
+
+# -- for iCESugar board
+ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="602b", MODE="0660", TAG+="uaccess"
+
+# -- for Fomu board
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="5bf0", MODE="0664"
+
+# -- for USB-Blaster JTAG Programmer
+ATTRS{idVendor}=="09FB", ATTRS{idProduct}=="6001", MODE="0660", TAG+="uaccess"
+
+# -- for pico-ice board
+ATTRS{idVendor}=="1209", ATTRS{idProduct}=="b1c0", MODE="0660", TAG+="uaccess"

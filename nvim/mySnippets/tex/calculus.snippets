@@ -1,0 +1,36 @@
+# to check if a snippet should expand 
+# accourding to there positsion and context
+global !p
+def math():
+    return vim.eval('vimtex#syntax#in_mathzone()') == '1'
+
+def comment(): 
+    return vim.eval('vimtex#syntax#in_comment()') == '1'
+
+def env(name):
+    [x,y] = vim.eval("vimtex#env#is_inside('" + name + "')") 
+    return x != '0' and x != '0'
+endglobal
+# definite integral
+
+priority 1000
+context "math()"
+snippet dint "definite integral" wA 
+\int_{${1:-\infty}}^{${2:\infty}} ${3:${VISUAL}}\; ${4:dx} $0
+endsnippet
+
+priority 1000
+context "math()"
+snippet cint "indefinite integral" wA
+\int ${1:${VISUAL}}\; ${2:dx} $0
+endsnippet
+
+context "math()"
+snippet ddt "derivate dx" wA
+\\frac{d}{dt} \\left[ ${1:${VISUAL}} \\right]$0
+endsnippet
+
+context "math()"
+snippet ddx "derivate dx" wA
+\\frac{d}{dx} \\left[ ${1:${VISUAL}} \\right]$0
+endsnippet

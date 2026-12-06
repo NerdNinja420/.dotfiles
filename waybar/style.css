@@ -1,0 +1,386 @@
+@import "./themes/current_theme.css";
+
+* {
+  font-family: JetBrainsMono Nerd Font;
+  font-size: 13.5px;
+  min-height: 0;
+}
+
+/* General Settings */
+#battery,
+#cava,
+#custom-cava,
+#custom-clipboard,
+#custom-notifications,
+#custom-arch,
+#custom-gpu-usage,
+#custom-updates,
+#mode,
+#cpu,
+#memory,
+#temperature,
+#custom-music,
+#custom-fans,
+#clock,
+#idle_inhibitor,
+#bluetooth,
+#custom-wf-recorder,
+#pulseaudio,
+#backlight,
+#network,
+#tray,
+#custom-power-menu,
+#language,
+#window,
+#custom-weather,
+#custom-weather.severe,
+#custom-weather.sunnyDay,
+#custom-weather.clearNight,
+#custom-weather.cloudyFoggyDay,
+#custom-weather.cloudyFoggyNight,
+#custom-weather.rainyDay,
+#custom-weather.rainyNight,
+#custom-weather.showyIcyDay,
+#custom-weather.snowyIcyNight,
+#custom-weather.default,
+#workspaces {
+  background-color: alpha(@base, 0.9);
+  /* The vertical padding sets the bar height: nothing inside a module adds vertical space */
+  /* padding: 2px 10px; */
+  padding: 0px 10px;
+  margin: 5px 4px 0px 4px;
+  border-radius: 10px;
+  box-shadow: 3px 3px 1px 1px alpha(@shadow, 0.7);
+  border: 2px solid @border;
+  background-clip: padding-box;
+}
+
+/* Window Bar */
+window#waybar {
+  color: @text;
+  background: transparent;
+}
+
+window#waybar.hidden {
+  opacity: 0;
+}
+
+/* Workspaces */
+
+#workspaces * {
+  font-size: 14px;
+}
+
+#workspaces button {
+  border-radius: 15px;
+  /* margin: 0 3px; */
+  margin: 3px;
+  padding: 0 5px;
+  font-weight: bolder;
+  min-width: 20px;
+  color: @base;
+  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+}
+
+#workspaces button label {
+  color: @lavender;
+  font-weight: bolder;
+  transition: all 0.5s cubic-bezier(0.55, -0.68, 0.48, 1.68);
+}
+
+#workspaces button.active {
+  /* padding: 0 6px; */
+  padding: 0 6px 3px 6px;
+  box-shadow: 3px 3px 1px 1px alpha(@shadow, 0.7);
+  margin-top: 5px;
+  margin-bottom: 5px;
+  background: linear-gradient(
+    52deg,
+    rgba(139, 213, 202, 1) 0%,
+    rgba(138, 173, 244, 1) 30%,
+    rgba(183, 189, 248, 1) 48%,
+    rgba(198, 160, 246, 1) 77%,
+    rgba(238, 153, 160, 1) 100%
+  );
+  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  color: @mauve;
+  border-radius: 12px;
+}
+
+#workspaces button.active label {
+  color: @base;
+  font-weight: bolder;
+}
+
+#workspaces button.urgent {
+  background-color: @red;
+}
+
+#workspaces button.urgent label {
+  color: @base;
+  font-weight: bolder;
+}
+
+#workspaces button:hover {
+  background-color: @surface0;
+}
+
+#workspaces button.focused:hover {
+  background-color: alpha(@base, 0.9);
+}
+
+#workspaces button.focused:hover label {
+  color: @text;
+}
+
+/* Individual Modules */
+#battery {
+  color: @green;
+}
+
+#battery.warning {
+  color: @yellow;
+}
+
+#battery.critical {
+  color: @peach;
+}
+
+#battery.urgent {
+  color: @red;
+}
+
+#battery.charging,
+#battery.plugged {
+  background-color: @green;
+  color: @mantle;
+}
+
+#battery.critical:not(.charging) {
+  background-color: @red;
+  color: @mantle;
+  animation: blink 0.5s linear infinite alternate;
+}
+
+#custom-cava {
+  color: @lavender;
+  border-radius: 12px;
+}
+
+#cpu {
+  color: @blue;
+  transition: all 0.5s cubic-bezier(0.55, -0.68, 0.48, 1.68);
+}
+
+#memory {
+  color: @green;
+  transition: all 0.5s cubic-bezier(0.55, -0.68, 0.48, 1.68);
+}
+
+#custom-notifications {
+  color: @yellow;
+}
+
+#custom-weather {
+  color: @red;
+}
+
+#custom-updates {
+  color: @teal;
+}
+
+#custom-wf-recorder {
+  color: @red;
+}
+
+#custom-gpu-temp {
+  color: @peach;
+}
+
+#custom-gpu-usage {
+  color: @teal;
+}
+
+#custom-power-menu {
+  color: @red;
+}
+
+#temperature {
+  color: @peach;
+}
+
+#temperature.critical {
+  background-color: @red;
+  color: @mantle;
+}
+
+#bluetooth {
+  color: @blue;
+}
+
+#custom-fans {
+  color: @green;
+}
+
+#clock {
+  color: @lavender;
+}
+
+#language {
+  color: @blue;
+}
+
+#pulseaudio {
+  color: @pink;
+}
+
+#pulseaudio.muted {
+  background-color: @red;
+  color: @mantle;
+}
+
+#pulseaudio.source-muted {
+  background-color: @peach;
+  color: @mantle;
+}
+
+#backlight {
+  color: @blue;
+}
+
+#network {
+  color: @sky;
+}
+
+#network.disconnected {
+  background-color: @red;
+  color: @mantle;
+}
+
+#network.linked {
+  background-color: @peach;
+  color: @mantle;
+}
+
+/* Animation Keyframes */
+@keyframes blink {
+  to {
+    background-color: alpha(@base, 0.9);
+    color: @red;
+  }
+}
+
+@keyframes gradient {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ============================================================
+   Deprecated / Unused
+   Not referenced by bar-1 (eDP-1) or bar-3 (HDMI-A-1).
+   Kept here for reference if re-added later.
+   ============================================================ */
+
+/* #window — not in any active bar */
+#window {
+  background: linear-gradient(
+    52deg,
+    rgba(139, 213, 202, 1) 0%,
+    rgba(138, 173, 244, 1) 30%,
+    rgba(183, 189, 248, 1) 48%,
+    rgba(198, 160, 246, 1) 77%,
+    rgba(238, 153, 160, 1) 100%
+  );
+  background-size: 400% 400%;
+  animation: gradient 15s ease infinite;
+  text-shadow: 0px 0px 5px @lavender;
+  font-weight: bold;
+  color: @mantle;
+  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  border: none;
+}
+
+/* #custom-music — not in any active bar */
+#custom-music {
+  background: linear-gradient(
+    52deg,
+    rgba(139, 213, 202, 1) 0%,
+    rgba(138, 173, 244, 1) 30%,
+    rgba(183, 189, 248, 1) 48%,
+    rgba(198, 160, 246, 1) 77%,
+    rgba(238, 153, 160, 1) 100%
+  );
+  background-size: 400% 400%;
+  animation: gradient 15s ease infinite;
+  text-shadow: 0px 0px 5px @border;
+  font-weight: bold;
+  color: @mantle;
+  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  border: none;
+}
+
+/* #clock.cl2 — not in any active bar (both bars use clock#cl3) */
+#clock.cl2 {
+  background: linear-gradient(
+    52deg,
+    rgba(139, 213, 202, 1) 0%,
+    rgba(138, 173, 244, 1) 30%,
+    rgba(183, 189, 248, 1) 48%,
+    rgba(198, 160, 246, 1) 77%,
+    rgba(238, 153, 160, 1) 100%
+  );
+  background-size: 400% 400%;
+  animation: gradient 15s ease infinite;
+  text-shadow: 0px 0px 5px @border;
+  font-weight: bold;
+  color: @mantle;
+  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  border: none;
+}
+
+/* Unused keyframes */
+@keyframes gradient_f {
+  0%   { background-position: 0% 200%; }
+  50%  { background-position: 200% 0%; }
+  100% { background-position: 400% 200%; }
+}
+
+@keyframes gradient_f_nh {
+  0%   { background-position: 0% 200%; }
+  100% { background-position: 200% 200%; }
+}
+
+/* Tooltips ------------------------------------------------------------------
+   GTK renders every tooltip as its own top-level window, so the background and
+   radius must sit on the window node itself -- putting them on the inner label
+   leaves the window's square corners showing through the rounding.
+   `tooltip.background` must be filled alongside `tooltip`: GTK3 puts a
+   .background class on that same node, and it outranks a bare `tooltip`
+   selector, so styling only `tooltip` leaves the wallpaper bleeding through.
+   Note: all tooltips share these selectors; GTK exposes no per-module id on the
+   tooltip window, so per-module colour has to come from pango markup in the
+   module's own config (see the calendar `format` block in clock.jsonc). */
+tooltip,
+tooltip.background {
+  background-color: @base;
+  border: 2px solid @border;
+  border-radius: 10px;
+  box-shadow: 3px 3px 1px 1px alpha(@shadow, 0.7);
+  background-clip: padding-box;
+  padding: 6px 8px;
+}
+
+/* Only the decoration node is cleared -- GTK paints its own frame/shadow there */
+tooltip decoration {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* Monospace keeps the year-mode calendar grid aligned across its month columns */
+tooltip label {
+  color: @text;
+  background-color: transparent;
+  padding: 2px 4px;
+  font-family: "JetBrainsMono Nerd Font Mono", "JetBrainsMono Nerd Font", monospace;
+}

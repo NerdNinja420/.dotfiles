@@ -1,0 +1,24 @@
+{
+  "include": [
+    "~/.config/waybar/modules/clock.jsonc",
+    "~/.config/waybar/modules/custom-logo.jsonc",
+    "~/.config/waybar/modules/hyprland-workspaces.jsonc",
+    "~/.config/waybar/modules/custom-cava.jsonc",
+    "~/.config/waybar/modules/custom-updates.jsonc",
+    "~/.config/waybar/modules/hyprland-language.jsonc",
+    "~/.config/waybar/modules/network.jsonc",
+  ],
+  "modules-left": [
+    "custom/arch",
+    "hyprland/workspaces",
+    "custom/cava",
+  ],
+  "modules-center": [
+    "clock#cl3",
+  ],
+  "modules-right": [
+    "hyprland/language",
+    "custom/updates",
+    "network",
+  ],
+}

@@ -1,0 +1,17 @@
+/* notebook outputs render in a webview that places them from this variable */
+:root {
+  --notebook-output-left-margin: 16px !important;
+}
+
+/* no focus ring (Chromium's orange one) around a clicked output, a graph's iframe say: the cell's
+   side bar shows which output is active (window/nbvim-bars.js) */
+#container :focus,
+#container :focus-visible {
+  outline: none !important;
+}
+
+/* nor VS Code's focus border on the clicked output's box, which is square inside a rounded cell */
+#container div.output > div:focus,
+#container div.output .scrollable:focus {
+  border-color: transparent !important;
+}

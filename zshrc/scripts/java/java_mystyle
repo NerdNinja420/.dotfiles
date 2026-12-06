@@ -1,0 +1,56 @@
+#!/bin/zsh
+
+set -e
+set -o pipefail
+
+source ~/.config/zshrc/scripts/logging.sh
+
+if [ -z "$1" ]; then
+    err "No exercise number provided"
+    echo "Usage: $0 <exercise_number>"
+    echo "Example: $0 1"
+    exit 1
+fi
+
+EXERCISE_NUM="$1"
+PROJECT_NAME="<project-name>"
+
+TEST_SRC="$PROJECT_NAME/src/test/java/oving${EXERCISE_NUM}"
+TARGET_MAIN="src"
+TARGET_TEST="test"
+
+cmd "Creating directories $TARGET_MAIN and $TARGET_TEST"
+mkdir -p "$TARGET_MAIN" "$TARGET_TEST"
+
+info "Generating main class skeletons from tests in $TEST_SRC"
+
+# ✅ CORRECT: array split by newline
+files=("${(@f)$(find "$TEST_SRC" -type f -name "*.java" -printf "%f\n")}")
+
+for testname in "${files[@]}"; do
+    classname="${testname%.java}"
+    classname="${classname/Test/}"
+
+    mainfile="$TARGET_MAIN/$classname.java"
+
+    cmd "Creating main class skeleton: $mainfile"
+    cat > "$mainfile" <<EOF
+public class $classname {
+
+}
+EOF
+done
+
+info "Copying test files to $TARGET_TEST and removing package declarations"
+
+for testname in "${files[@]}"; do
+    srcfile=$(find "$TEST_SRC" -type f -name "$testname" -print -quit)
+
+    cmd "Copying $testname to $TARGET_TEST"
+    cp "$srcfile" "$TARGET_TEST/$testname"
+
+    # sed -i "/^package oving${EXERCISE_NUM};/{N;d;}" "$TARGET_TEST/$testname"
+    sed -i "/^package\s\+.*;/ { N; d; }" "$TARGET_TEST/$testname"
+done
+
+info "Done: main class skeletons in $TARGET_MAIN, tests copied to $TARGET_TEST"

@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# close-window: close the focused window and the tmux session in it.
+
+set -u
+
+case ${1:-} in
+-h | --help)
+    cat <<'EOF'
+Usage: close-window
+
+Closes the focused window; bound to SUPER+BACKSPACE. When the window is a terminal with a tmux client in it,
+that client's session is killed first. Closing a terminal on its own only detaches tmux, and the session would
+stay alive headless with nothing to reap it; killing it keeps the live sessions equal to the terminals you can
+see. This works for kitmux-ssh windows too, whose session lives on the remote host: launch-kitmux-ssh.sh tags
+the ssh command line, and that tag finds the session there.
+
+The scratchpads claude, geogebra, calc, spell and pdfs are hidden with pypr instead of closed, to keep their
+state. Their window classes are read from ~/.config/pypr/config.toml.
+
+Examples:
+  close or hide the focused window  `close-window`
+
+Options:
+  -h, --help                show this help
+EOF
+    exit 0
+    ;;
+esac
+
+win=$(hyprctl activewindow -j 2>/dev/null) || exit 0
+[[ -n $win && $win != null ]] || exit 0
+
+read -r addr pid class < <(printf '%s' "$win" | python3 -c '
+import json, sys
+w = json.load(sys.stdin)
+print(w.get("address", ""), w.get("pid", -1), w.get("class", ""))
+')
+[[ -n $addr ]] || exit 0
+
+# Hidden here because pypr never sees SUPER+BACKSPACE. Classes come from pypr's
+# config so the two cannot drift apart.
+HIDE_PADS=(claude geogebra calc spell pdfs)
+hide_pad=$(python3 - "$class" "${HIDE_PADS[@]}" <<'SCRATCH'
+import re, sys, tomllib
+from pathlib import Path
+
+target, names = sys.argv[1], sys.argv[2:]
+if not target:
+    raise SystemExit
+
+try:
+    with (Path.home() / ".config/pypr/config.toml").open("rb") as f:
+        pads = tomllib.load(f).get("scratchpads", {})
+except (OSError, tomllib.TOMLDecodeError):
+    raise SystemExit
+
+for name in names:
+    pad = pads.get(name)
+    if not pad:
+        continue
+    cls = pad.get("class")
+    if not cls:
+        m = re.search(r"--class\s+(\S+)", pad.get("command", ""))
+        cls = m.group(1) if m else None
+    if cls == target:
+        print(name)
+        break
+SCRATCH
+)
+if [[ -n $hide_pad ]]; then
+    pypr hide "$hide_pad"
+    exit 0
+fi
+
+# Is `ancestor` somewhere up `pid`s parent chain? tmux reports the pid of each
+# attached client, and the client is the process the terminal spawned, so the
+# terminal window's pid sits above it. Walking up beats matching on the
+# terminal's command line, which goes stale the moment you switch session from
+# inside tmux.
+_descends_from() {
+    local p=$1 ancestor=$2
+    while [[ -n $p ]] && (( p > 1 )); do
+        (( p == ancestor )) && return 0
+        p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
+    done
+    return 1
+}
+
+killed=0
+if (( pid > 0 )); then
+    while read -r cpid session; do
+        [[ -n ${session:-} ]] || continue
+        if _descends_from "$cpid" "$pid"; then
+            # Kill before closing the window. The other order detaches the client
+            # first and leaves the session behind.
+            # `=name` is tmux's exact-match target, so a session whose name is a
+            # prefix of another one is not ambiguous.
+            tmux kill-session -t "=$session" 2>/dev/null
+            killed=1
+            break
+        fi
+    done < <(tmux list-clients -F '#{client_pid} #{session_name}' 2>/dev/null)
+fi
+
+# A kitmux-ssh window holds no local tmux client at all — the client, and the
+# session it would leak, live on the remote host — so the walk above finds
+# nothing and the same pile-up happens one machine over. What the window does
+# hold is the ssh process, and launch-kitmux-ssh.sh put a tag on its command
+# line; the destination and that tag are everything the remote end needs.
+if (( killed == 0 && pid > 0 )); then
+    read -r host tag < <(python3 -c '
+import collections, os, re, sys
+
+root = sys.argv[1]
+
+# One pass over /proc: parent links to walk down from the window, argv to
+# recognise ssh and read its arguments back.
+children = collections.defaultdict(list)
+argv = {}
+for entry in os.listdir("/proc"):
+    if not entry.isdigit():
+        continue
+    try:
+        with open(f"/proc/{entry}/stat") as f:
+            # comm can contain spaces and parentheses, so ppid is counted from
+            # the last ")" rather than from the start of the line.
+            ppid = f.read().rsplit(")", 1)[1].split()[1]
+        with open(f"/proc/{entry}/cmdline", "rb") as f:
+            args = [a.decode("utf-8", "replace") for a in f.read().split(b"\0") if a]
+    except OSError:
+        continue
+    children[ppid].append(entry)
+    argv[entry] = args
+
+# kitty spawns ssh as a child, so the client sits below the window pid.
+queue, seen, args = [root], set(), None
+while queue:
+    p = queue.pop(0)
+    if p in seen:
+        continue
+    seen.add(p)
+    a = argv.get(p, [])
+    if a and os.path.basename(a[0]) == "ssh":
+        args = a
+        break
+    queue.extend(children.get(p, []))
+if args is None:
+    sys.exit(0)
+
+# The destination is the first argument that is not an option or an option
+# value; anything after it is the remote command, which carries the tag.
+TAKES_VALUE = set("bcDEeFIiJLlmOopQRSWw")
+host, rest = None, []
+it = iter(args[1:])
+for a in it:
+    if host is None and a.startswith("-") and len(a) > 1:
+        if len(a) == 2 and a[1] in TAKES_VALUE:
+            next(it, None)
+    elif host is None:
+        host = a
+    else:
+        rest.append(a)
+if host is None:
+    sys.exit(0)
+
+m = re.search(r"kitmux-tag=[A-Za-z0-9._-]+", " ".join(rest))
+if m:
+    print(host, m.group(0))
+' "$pid")
+
+    if [[ -n ${host:-} && -n ${tag:-} ]]; then
+        # Synchronously, and before the close below: the window dying takes the
+        # ssh connection with it, and with it the tagged process the remote has
+        # to match on, leaving the session orphaned and anonymous.
+        ssh -o BatchMode=yes -o ConnectTimeout=5 "$host" "KITMUX_TAG='$tag' bash -s" <<'REMOTE' >/dev/null 2>&1
+set -u
+[ -n "${KITMUX_TAG:-}" ] || exit 0
+
+# Same walk as on the local side, in reverse: the login shell running the
+# launcher wears the tag, and the tmux client is somewhere below it.
+_descends_from() {
+    p=$1
+    while [ -n "$p" ] && [ "$p" -gt 1 ]; do
+        [ "$p" = "$2" ] && return 0
+        p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
+    done
+    return 1
+}
+
+anchors=$(pgrep -f "$KITMUX_TAG" 2>/dev/null)
+[ -n "$anchors" ] || exit 0
+
+tmux list-clients -F '#{client_pid} #{session_name}' 2>/dev/null |
+    while read -r cpid session; do
+        [ -n "$session" ] || continue
+        for anchor in $anchors; do
+            if _descends_from "$cpid" "$anchor"; then
+                tmux kill-session -t "=$session" 2>/dev/null
+                exit 0
+            fi
+        done
+    done
+REMOTE
+    fi
+fi
+
+# Still dispatch the close: killing the session makes the terminal exit on its
+# own, but this is also the path every non-tmux window takes.
+hyprctl dispatch "hl.dsp.window.close({ window = [[address:$addr]] })" >/dev/null

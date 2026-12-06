@@ -1,0 +1,31 @@
+/* Catppuccin Latte — Lavender accent.
+ *
+ * Registered as a USER_SHEET by ../../autoconfig/zen.cfg, which unregisters the
+ * previous flavor's sheet and registers this one whenever
+ * ~/.local/share/nvim/catppuccin-flavor changes. A USER_SHEET applies to chrome
+ * AND content documents, so this single file feeds both userChrome.css and
+ * userContent.css. Each flavor is a distinct file (and therefore a distinct
+ * URI), which is what keeps Firefox's stylesheet cache from serving the old
+ * palette back after a swap.
+ *
+ * DO NOT reference a color literal anywhere else — add it here instead.
+ */
+:root {
+  --ctp-scheme: light;
+  --ctp-base: #eff1f5;
+  --ctp-mantle: #e6e9ef;
+  --ctp-crust: #dce0e8;
+  --ctp-surface0: #ccd0da;
+  --ctp-surface1: #bcc0cc;
+  --ctp-surface2: #acb0be;
+  --ctp-text: #4c4f69;
+  --ctp-lavender: #7287fd;
+  --ctp-lavender-hover: #5a72fc;
+  --ctp-lavender-active: #6c5cf9;
+  --ctp-blue: #1e66f5;
+  --ctp-green: #40a02b;
+  --ctp-mauve: #8839ef;
+  --ctp-sky: #04a5e5;
+  --ctp-yellow: #df8e1d;
+  --ctp-logo: url("https://raw.githubusercontent.com/IAmJafeth/zen-browser/main/themes/Latte/Lavender/zen-logo-latte.svg");
+}

@@ -1,0 +1,1 @@
+require("git-ignored"):setup()

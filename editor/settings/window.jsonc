@@ -1,0 +1,5 @@
+{
+  // Custom UI Style writes into /opt/vscodium-bin, which the setup hands to the user.
+  // Apply and restart on its own; setup.mjs --fixup also answers its first-run Yes/No question.
+  "custom-ui-style.reloadWithoutPrompting": true,
+}

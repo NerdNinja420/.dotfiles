@@ -1,0 +1,311 @@
+/* Zen browser chrome — Catppuccin, Lavender accent.
+ *
+ * This file is loaded once, at startup, and never reloaded: Firefox reads
+ * userChrome.css exactly one time per session. So it must contain NO color
+ * literals. Every color comes from a --ctp-* custom property supplied by
+ * palette/catppuccin-<flavor>.css, which autoconfig/zen.cfg registers and
+ * swaps at runtime. Changing flavor is then a plain style recalc — instant,
+ * and with no browser restart.
+ *
+ * Adding a color means adding a --ctp-* var to all four palette files.
+ *
+ * Note there is deliberately no `@media (prefers-color-scheme: dark)` wrapper
+ * any more: the palette itself decides light (latte) vs dark, so these rules
+ * apply unconditionally.
+ */
+
+:root {
+  /* Load-bearing. Without it the UA keeps whatever light/dark the desktop portal
+     reports, so every surface that falls back to a system color (CanvasText,
+     form controls, scrollbars) renders for the wrong scheme — light text on the
+     latte background. Scoped to chrome here, and to about: pages in
+     userContent.css, deliberately: setting it in the palette sheet would force a
+     color-scheme onto every website too. */
+  color-scheme: var(--ctp-scheme) !important;
+
+  /* The toolbox does NOT inherit the scheme above — browser-shared.css does
+     `color-scheme: var(--toolbar-color-scheme)` on it, and Zen's JS writes
+     `--toolbar-color-scheme: dark` as inline style on the root. Without this
+     line the whole sidebar renders in dark scheme whatever the flavor, so every
+     light-dark() inside it picks the light-text variant: readable tab labels on
+     macchiato, invisible ones on latte. --tab-selected-color-scheme derives from
+     it, so that follows too. */
+  --toolbar-color-scheme: var(--ctp-scheme) !important;
+
+  --zen-colors-primary: var(--ctp-base) !important;
+  --zen-primary-color: var(--ctp-lavender) !important;
+  --zen-colors-secondary: var(--ctp-surface0) !important;
+  --zen-colors-tertiary: var(--ctp-mantle) !important;
+  --zen-colors-border: var(--ctp-surface0) !important;
+  --toolbarbutton-icon-fill: var(--ctp-lavender) !important;
+  --lwt-text-color: var(--ctp-text) !important;
+  --toolbar-field-color: var(--ctp-text) !important;
+  --tab-selected-textcolor: color-mix(in srgb, var(--ctp-text) 50%, var(--ctp-lavender)) !important;
+  --toolbar-field-focus-color: var(--ctp-text) !important;
+  --toolbar-color: var(--ctp-text) !important;
+  --newtab-text-primary-color: var(--ctp-text) !important;
+  --arrowpanel-color: var(--ctp-text) !important;
+  --arrowpanel-background: var(--ctp-base) !important;
+  --sidebar-text-color: var(--ctp-text) !important;
+  --lwt-sidebar-text-color: var(--ctp-text) !important;
+  --lwt-sidebar-background-color: var(--ctp-crust) !important;
+  --toolbar-bgcolor: var(--ctp-surface0) !important;
+  --newtab-background-color: var(--ctp-base) !important;
+  --zen-themed-toolbar-bg: var(--ctp-mantle) !important;
+  --zen-main-browser-background: var(--ctp-mantle) !important;
+  --newtab-primary-action-background: var(--ctp-lavender) !important;
+  --toolbox-bgcolor-inactive: var(--ctp-mantle) !important;
+
+  /* Zen generates its entire palette from these, and both default to something
+     outside our control — which is what kept latte unreadable.
+
+     --zen-primary-color (set above) defaults to the CSS system color AccentColor,
+     i.e. the DESKTOP accent, so every derived --zen-colors-* differed per machine.
+
+     --toolbox-textcolor is worse: Zen computes it in JS from its own idea of the
+     toolbar background (see "in sync with getToolbarColor" in zen-theme.css), so
+     it never learned about our palette and stayed light-on-latte. It feeds
+     --toolbar-color, --toolbar-field-color, folder labels and workspace text —
+     which is exactly the text that was invisible. */
+  --toolbox-textcolor: var(--ctp-text) !important;
+  --toolbox-textcolor-inactive: var(--ctp-text) !important;
+
+  --toolbar-field-background-color: var(--ctp-surface0) !important;
+  --toolbar-field-focus-background-color: var(--ctp-surface0) !important;
+  --zen-colors-input-bg: var(--ctp-surface0) !important;
+  --zen-dialog-background: var(--ctp-base) !important;
+  --zen-themed-toolbar-bg-transparent: var(--ctp-mantle) !important;
+
+  /* The sidebar search box and the essentials buttons. Zen builds this as a
+     translucent tint OF THE TEXT COLOR:
+       --zen-toolbar-element-bg: light-dark(
+         color-mix(in oklch, var(--toolbox-textcolor)  8%, transparent),
+         color-mix(in oklch, var(--toolbox-textcolor) 15%, transparent));
+     so once --toolbox-textcolor became our blue-grey text, every one of those
+     elements turned into a periwinkle wash. Give them a real surface instead. */
+  --zen-toolbar-element-bg: var(--ctp-surface0) !important;
+  --zen-toolbar-element-bg-hover: var(--ctp-surface1) !important;
+
+  /* Lightweight-theme (LWT) variables. The FirefoxColor extension is installed
+     and enabled in this profile, and extensions apply themes at RUNTIME through
+     browser.theme.update() — which does not change extensions.activeThemeID, so
+     nothing in about:addons or Zen's own theme picker reflects it. The theme
+     consumer writes these as INLINE STYLE on the root element, so only a
+     user-origin !important beats them, which is what this block is.
+
+     --lwt-accent-color paints the frame/toolbox (the sidebar strip), and
+     --lwt-header-image can put an image behind it. That is the rectangle that
+     "was always its own thing" and that Zen's theme changer could not touch —
+     and being per-profile extension state, it is also why the same dotfiles
+     looked different on Fedora and Arch. */
+  --lwt-accent-color: var(--ctp-mantle) !important;
+  --lwt-accent-color-inactive: var(--ctp-mantle) !important;
+  --lwt-header-image: none !important;
+  --lwt-additional-images: none !important;
+  --lwt-tab-line-color: var(--ctp-lavender) !important;
+  --lwt-toolbar-field-highlight: var(--ctp-surface1) !important;
+  --lwt-toolbar-field-highlight-text: var(--ctp-text) !important;
+  --lwt-sidebar-highlight-background-color: var(--ctp-surface1) !important;
+  --lwt-sidebar-highlight-text-color: var(--ctp-text) !important;
+  --lwt-background-tab-separator-color: var(--ctp-surface0) !important;
+}
+
+/* The last scheme override, and the one that actually reaches the tab labels.
+   zen-theme.css does:
+
+     :root[zen-should-be-dark-mode='true']  #browser { color-scheme: dark; }
+     :root[zen-should-be-dark-mode='false'] #browser { color-scheme: light; }
+
+   Zen writes that attribute from its own dark-mode logic, so #browser gets a
+   scheme independent of :root, of --toolbar-color-scheme, and of the prefs
+   zen.cfg pins. Everything below #browser — the whole tab strip — inherits it,
+   which is why tab labels stayed light-on-latte while the folder labels (which
+   take --toolbox-textcolor directly) were already correct. Verified by walking
+   the computed color-scheme from the root down to a .tab-label: it flipped to
+   dark exactly at #browser. */
+#browser,
+#navigator-toolbox {
+  color-scheme: var(--ctp-scheme) !important;
+}
+
+/* ...and the same again on <zen-workspace>. Zen writes per-workspace inline
+   styles onto that element — its own color-scheme plus
+   `--toolbox-textcolor: rgba(255,255,255,.8)` — and an inline style on a
+   descendant beats a value inherited from :root, so the tab strip fell back to
+   dark-on-light one level below #browser. Verified by hit-testing a faint tab
+   label: #zen-tabs-wrapper and #tabbrowser-arrowscrollbox were already light,
+   and the scheme flipped back to dark exactly at <zen-workspace>.
+
+   Re-assert the variables here rather than only at :root. .tab-group-label
+   carries its own colour too, hence the explicit `color`. */
+zen-workspace,
+zen-folder,
+.tabbrowser-tab,
+.tab-group-label,
+.tab-text {
+  color-scheme: var(--ctp-scheme) !important;
+  color: var(--ctp-text) !important;
+  --toolbox-textcolor: var(--ctp-text) !important;
+  --toolbar-color-scheme: var(--ctp-scheme) !important;
+}
+
+/* Menus and popups. toolkit/popup.css does two things that put them outside
+   everything above:
+
+     :is(menupopup, panel) { color-scheme: light dark; }        <- drops our scheme
+     :is(menupopup, panel):where(:not([type="arrow"])) {
+       --panel-background-color: Menu;                          <- raw system colors
+       --panel-text-color: MenuText;
+       --panel-border-color: ThreeDShadow;
+     }
+
+   `color-scheme: light dark` means "render in whatever the user prefers", which
+   re-reads the desktop setting and ignores the scheme we forced on :root; the
+   system colors then resolve against that. On a light desktop Menu is plain
+   white, which is why every menu came out white regardless of flavor. */
+menupopup,
+panel {
+  color-scheme: var(--ctp-scheme) !important;
+  --panel-background-color: var(--ctp-base) !important;
+  --panel-text-color: var(--ctp-text) !important;
+  --panel-border-color: var(--ctp-surface0) !important;
+  --background-color-canvas: var(--ctp-base) !important;
+  --arrowpanel-border-color: var(--ctp-surface0) !important;
+}
+
+.sidebar-placesTree {
+  background-color: var(--ctp-base) !important;
+}
+
+#zen-workspaces-button {
+  background-color: var(--ctp-base) !important;
+}
+
+#TabsToolbar {
+  background-color: var(--ctp-mantle) !important;
+}
+
+.content-shortcuts {
+  background-color: var(--ctp-base) !important;
+  border-color: var(--ctp-lavender) !important;
+}
+
+.urlbarView-url {
+  color: var(--ctp-lavender) !important;
+}
+
+#zenEditBookmarkPanelFaviconContainer {
+  background: var(--ctp-crust) !important;
+}
+
+/* ── Layout, not color: flavor-independent ─────────────────────────────────── */
+
+#zen-essentials-container {
+  margin-bottom: 3px !important;
+}
+
+.urlbar-input-box {
+  text-align: center;
+}
+
+/* Hide some things */
+#back-button,
+#forward-button {
+  display: none !important;
+}
+
+.titlebar-buttonbox-container {
+  display: none !important;
+}
+
+#zen-current-workspace-indicator-container {
+  display: none !important;
+}
+
+/* The two blocks below came back from a Fedora-only overlay. They were split out
+   on the belief that Arch did not need them — but Arch had simply never loaded
+   userChrome.css at all (toolkit.legacyUserProfileCustomizations.stylesheets was
+   never set there), so it was not evidence of anything. Both machines run this
+   file now.
+
+   zen.cfg still registers chrome/machine.css after the palette if one exists, so
+   there is a place for a genuinely machine-local tweak should one ever turn up.
+*/
+
+/* Zen's workspace gradient. This is the light periwinkle that showed at the
+   window edges and above the sidebar and that nothing in Zen's theme picker or
+   our palette touched.
+
+   It is a full-window layer, #zen-browser-background, whose ::before/::after
+   paint the workspace's chosen accent (here rgba(91,110,164,.896)). It sits
+   BEHIND the opaque sidebar and content, so it is only visible through the 8px
+   --zen-element-separation gaps — which reads as a stray rectangle rather than a
+   background. It carries pointer-events:none, so elementFromPoint() walks past
+   it and it does not show up in a hit test; it has to be found by enumerating
+   every element whose box covers the pixel.
+
+   The colour is per-workspace state stored in the profile, not part of any
+   theme, which is why the same dotfiles looked different on Fedora and Arch.
+   Pinning it to the palette is what makes the window read as one surface.
+   (Alternative if the gradient is ever wanted back: zen.theme.gradient=false
+   disables the feature outright instead.) */
+#zen-browser-background,
+.zen-browser-generic-background,
+#zen-browser-background::before,
+#zen-browser-background::after,
+.zen-browser-generic-background::before,
+.zen-browser-generic-background::after {
+  background: var(--ctp-mantle) !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+
+/* The floating urlbar — the rectangle that "was always its own thing".
+   zen-omnibox.css does:
+
+     --zen-urlbar-background-base: light-dark(#fbfbfb, ...);
+     @media -moz-pref("zen.theme.acrylic-elements") and (not (prefers-reduced-transparency: reduce)) {
+       --zen-urlbar-background-transparent: ...;
+     }
+     background-color: var(--zen-urlbar-background-transparent, var(--zen-urlbar-background-base));
+
+   zen.theme.acrylic-elements defaults to FALSE, so the transparent variant is
+   usually never defined and the hardcoded #fbfbfb wins in light mode. Whether
+   that media query matches depends on the Zen build and on what the desktop
+   reports for reduced transparency — which is why the same config produced a
+   white rectangle on Fedora and nothing on Arch. Pin both names so neither
+   branch of that var() fallback can pick a color we did not choose. */
+#urlbar-background,
+.urlbar-background {
+  --zen-urlbar-background-base: var(--ctp-mantle) !important;
+  --zen-urlbar-background-transparent: var(--ctp-mantle) !important;
+}
+
+/* zen.widget.linux.transparency only shows the desktop where nothing opaque is
+   painted, and the rules above paint every window layer mantle. With it on, the
+   full-window layer gets a translucent mantle and the layers stacked on it are
+   cleared, since translucent layers on top of each other add up to opaque again.
+   The compact-mode sidebar floats over the page, so it keeps its own background. */
+@media -moz-pref("zen.widget.linux.transparency") {
+  :root {
+    --zen-themed-toolbar-bg-transparent: transparent !important;
+  }
+
+  #zen-browser-background,
+  #zen-browser-background::before {
+    background: transparent !important;
+  }
+
+  #zen-browser-background::after {
+    background: color-mix(in srgb, var(--ctp-mantle) 80%, transparent) !important;
+  }
+
+  :root:not([zen-compact-mode='true']) {
+    & #TabsToolbar,
+    & #zen-toolbar-background,
+    & #zen-toolbar-background::before,
+    & #zen-toolbar-background::after {
+      background: transparent !important;
+    }
+  }
+}

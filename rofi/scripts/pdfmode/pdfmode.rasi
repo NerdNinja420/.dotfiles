@@ -1,0 +1,49 @@
+// Config
+@theme "~/.config/rofi/style.rasi"
+
+configuration {
+    modi:                     "pdfmode";
+    show:                     "pdfmode";
+    display-pdfmode:          "Open PDFs";
+
+    // fzf-style ranking, scoped to this picker. matching stays "normal": rofi's
+    // fuzzy matcher highlights leftmost-greedy, so typing tfy lights the t in
+    // third_semester instead of the TFY in a course code.
+    matching:                 "normal";
+    sort:                     false;
+    sorting-method:           "fzf";
+}
+
+window {
+  location:                    center;
+  anchor:                      center;
+  fullscreen:                  false;
+  border:                      2px;
+  border-radius:               10px;
+  border-color:                @accent;
+  width:                       1000px;
+  x-offset:                    0px;
+  y-offset:                    0px;
+  enabled:                     true;
+  margin:                      0px;
+  padding:                     0px;
+  border-radius:               10px;
+  cursor:                      "default";
+  transparency:                "real";
+  background-color:            @background;
+}
+
+element-icon {
+    background-color:         transparent;
+    size:                     40px;
+    margin:                   -20;
+}
+
+listview {
+  columns:                    1;
+  lines:                      8;
+}
+
+textbox-prompt-colon {
+    str:                      "󰈙 ";
+}

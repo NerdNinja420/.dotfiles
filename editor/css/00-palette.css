@@ -1,0 +1,102 @@
+/* neovim.codium's colours (its docs/configuration.md lists them) in Catppuccin, in the flavor of the active
+   theme, which VSCodium names in a class on the workbench; Macchiato under any other theme. */
+
+:root {
+  --codium-base: #24273a;
+  --codium-mantle: #1e2030;
+  --codium-surface: #363a4f;
+  --codium-text: #cad3f5;
+  --codium-accent: #b7bdf8;
+  --codium-accent-soft: #b7bdf818;
+  --codium-prompt: #8bd5ca;
+  --codium-caret: #f4dbd6;
+  --codium-cursor-from: #c6a0f6;
+  --codium-cursor-to: #8aadf4;
+  --codium-editing: #f5bde6;
+  --codium-scroll: #f5a97f;
+  --codium-mode-normal: #8aadf4;
+  --codium-mode-insert: #a6da95;
+  --codium-mode-visual: #c6a0f6;
+  --codium-mode-replace: #ed8796;
+  --codium-mode-command: #f5a97f;
+}
+
+:root:where(:has(.monaco-workbench[class*="catppuccin-vsc-themes-latte-json" i])) {
+  --codium-base: #eff1f5;
+  --codium-mantle: #e6e9ef;
+  --codium-surface: #ccd0da;
+  --codium-text: #4c4f69;
+  --codium-accent: #7287fd;
+  --codium-accent-soft: #7287fd18;
+  --codium-prompt: #179299;
+  --codium-caret: #dc8a78;
+  --codium-cursor-from: #8839ef;
+  --codium-cursor-to: #1e66f5;
+  --codium-editing: #ea76cb;
+  --codium-scroll: #fe640b;
+  --codium-mode-normal: #1e66f5;
+  --codium-mode-insert: #40a02b;
+  --codium-mode-visual: #8839ef;
+  --codium-mode-replace: #d20f39;
+  --codium-mode-command: #fe640b;
+}
+
+:root:where(:has(.monaco-workbench[class*="catppuccin-vsc-themes-frappe-json" i])) {
+  --codium-base: #303446;
+  --codium-mantle: #292c3c;
+  --codium-surface: #414559;
+  --codium-text: #c6d0f5;
+  --codium-accent: #babbf1;
+  --codium-accent-soft: #babbf118;
+  --codium-prompt: #81c8be;
+  --codium-caret: #f2d5cf;
+  --codium-cursor-from: #ca9ee6;
+  --codium-cursor-to: #8caaee;
+  --codium-editing: #f4b8e4;
+  --codium-scroll: #ef9f76;
+  --codium-mode-normal: #8caaee;
+  --codium-mode-insert: #a6d189;
+  --codium-mode-visual: #ca9ee6;
+  --codium-mode-replace: #e78284;
+  --codium-mode-command: #ef9f76;
+}
+
+:root:where(:has(.monaco-workbench[class*="catppuccin-vsc-themes-macchiato-json" i])) {
+  --codium-base: #24273a;
+  --codium-mantle: #1e2030;
+  --codium-surface: #363a4f;
+  --codium-text: #cad3f5;
+  --codium-accent: #b7bdf8;
+  --codium-accent-soft: #b7bdf818;
+  --codium-prompt: #8bd5ca;
+  --codium-caret: #f4dbd6;
+  --codium-cursor-from: #c6a0f6;
+  --codium-cursor-to: #8aadf4;
+  --codium-editing: #f5bde6;
+  --codium-scroll: #f5a97f;
+  --codium-mode-normal: #8aadf4;
+  --codium-mode-insert: #a6da95;
+  --codium-mode-visual: #c6a0f6;
+  --codium-mode-replace: #ed8796;
+  --codium-mode-command: #f5a97f;
+}
+
+:root:where(:has(.monaco-workbench[class*="catppuccin-vsc-themes-mocha-json" i])) {
+  --codium-base: #1e1e2e;
+  --codium-mantle: #181825;
+  --codium-surface: #313244;
+  --codium-text: #cdd6f4;
+  --codium-accent: #b4befe;
+  --codium-accent-soft: #b4befe18;
+  --codium-prompt: #94e2d5;
+  --codium-caret: #f5e0dc;
+  --codium-cursor-from: #cba6f7;
+  --codium-cursor-to: #89b4fa;
+  --codium-editing: #f5c2e7;
+  --codium-scroll: #fab387;
+  --codium-mode-normal: #89b4fa;
+  --codium-mode-insert: #a6e3a1;
+  --codium-mode-visual: #cba6f7;
+  --codium-mode-replace: #f38ba8;
+  --codium-mode-command: #fab387;
+}

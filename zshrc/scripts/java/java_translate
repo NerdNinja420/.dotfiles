@@ -1,0 +1,30 @@
+#!/bin/zsh
+
+if [ -z "$1" ]; then
+    echo "Usage: $0 <exercise_number>"
+    echo "Example: $0 1"
+    exit 1
+fi
+
+EXERCISE_NUM="$1"
+PROJECT_NAME="<project-name>"
+TARGET_DIR="$PROJECT_NAME/src/main/java/oving${EXERCISE_NUM}"
+
+mkdir -p "$TARGET_DIR"
+
+for file in src/*.java; do
+    if [[ $file != *Test.java ]]; then
+        cp "$file" "$TARGET_DIR/"
+    fi
+done
+
+for file in $(find "$TARGET_DIR" -name "*.java"); do
+        if ! grep -q "^package oving${EXERCISE_NUM};" "$file"; then
+            sed -i "1i\package oving${EXERCISE_NUM};\n" "$file"
+#                 sed -i '' "1i\\
+# package oving${EXERCISE_NUM};
+# " "$file"
+    fi
+done
+
+echo "All files copied into Maven project $PROJECT_NAME under oving${EXERCISE_NUM}."

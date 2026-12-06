@@ -1,0 +1,36 @@
+{
+  "workbench.list.smoothScrolling": true,
+  "editor.cursorBlinking": "smooth",
+  "editor.smoothScrolling": true,
+  "animations.Enabled": true,
+  // Draws a second cursor over the real one and repaints it every frame.
+  "animations.CursorAnimation": false,
+  // VS Code 1.140 animates the palette itself; this one keeps it drawn after closing.
+  "animations.Command-Palette": "None",
+  "animations.Active": "Indent",
+  // Slides every list row in as it scrolls into view: scrolling lags and flickers.
+  "animations.Scrolling": "None",
+  "animations.Durations": {
+    "Active": 200,
+    "Tabs": 300,
+  },
+  // Transitions top/left/width/height behind :has() selectors on every div, so each
+  // layout change restyles the whole workbench.
+  "animations.Smooth-Mode": false,
+  // Loaded through custom-ui-style.external.imports instead of an install method.
+  "animations.Auto-Install": false,
+  "custom-ui-style.extensions.config": {
+    // The Open VSX build hard-codes APC as install method and nags on every start without it.
+    "brandonkirbyson.vscode-animations": [
+      {
+        "filePath": "dist/extension.js",
+        "find": "/\\w+\\.verifyInstallMethod\\(\\);(const \\w+=\\w+\\.workspace\\.getConfiguration\\(\"animations\"\\))/",
+        "replace": "void 0;$1",
+      },
+    ],
+  },
+  "zenMode.showTabs": "none",
+  "zenMode.hideLineNumbers": false,
+  "zenMode.silentNotifications": false,
+  "zenMode.fullScreen": false,
+}

@@ -1,0 +1,176 @@
+[pyprland]
+plugins = ["scratchpads", "magnify", "wallpapers"]
+
+# position is the top-left corner, so centering is ((100 - size) / 2) per axis.
+# `class` is what makes pypr pre-register its rules (float, open hidden on its special
+# workspace, off-screen, final size); without it a new window opens visibly, then gets
+# pulled away, resized and shown again.
+# animation = "" leaves showing and hiding to Hyprland, which gives these windows rofi's
+# popin (pypr-popin in hypr/lua/config/theme/rules.lua); pypr itself can only slide.
+# Positions have to live here: hyprland's float rules only center at window open, and
+# pypr repositions on every show.
+
+[scratchpads.yazi]
+animation = ""
+command = "kitty --class yazi yazi"
+class = "yazi"
+lazy = true
+position = "10% 10%"
+
+# Laptop is 1280x800 logical vs the external 1920x1080, so the same percentage
+# lands much smaller there.
+[scratchpads.yazi.monitor.eDP-1]
+size = "90% 86%"
+position = "5% 7%"
+
+[scratchpads.btop]
+animation = ""
+command = "kitty --class btop btop"
+class = "btop"
+lazy = true
+position = "10% 10%"
+
+[scratchpads.btop.monitor.eDP-1]
+size = "90% 86%"
+position = "5% 7%"
+
+[scratchpads.nvtop]
+animation = ""
+command = "kitty --class nvtop nvtop"
+class = "nvtop"
+lazy = true
+position = "10% 10%"
+
+[scratchpads.nvtop.monitor.eDP-1]
+size = "90% 86%"
+position = "5% 7%"
+
+[scratchpads.bluetooth]
+animation = ""
+command = "kitty --class bluetui bluetui"
+class = "bluetui"
+lazy = true
+size = "40% 40%"
+position = "30% 30%"
+
+[scratchpads.bluetooth.monitor.eDP-1]
+size = "60% 56%"
+position = "20% 22%"
+
+[scratchpads.wifi]
+animation = ""
+command = "kitty --class impala impala"
+class = "impala"
+lazy = true
+size = "40% 40%"
+position = "30% 30%"
+
+[scratchpads.wifi.monitor.eDP-1]
+size = "60% 56%"
+position = "20% 22%"
+
+[scratchpads.cava]
+animation = ""
+command = "kitty --class cava cava"
+class = "cava"
+lazy = true
+size = "30% 40%"
+position = "35% 30%"
+
+[scratchpads.cava.monitor.eDP-1]
+size = "50% 50%"
+position = "25% 25%"
+
+[scratchpads.dots]
+animation = ""
+command = "kitty --class dots lazygit -p ~/.config"
+class = "dots"
+lazy = true
+position = "10% 10%"
+
+[scratchpads.dots.monitor.eDP-1]
+size = "90% 86%"
+position = "5% 7%"
+
+[scratchpads.claude]
+animation = ""
+command = "claude-desktop"
+class = "com.anthropic.Claude"
+# single-instance app: a second launch focuses the running window rather than
+# forking, so pypr cannot follow it by pid.
+process_tracking = false
+lazy = true
+size = "60% 70%"
+position = "20% 15%"
+
+[scratchpads.claude.monitor.eDP-1]
+size = "90% 86%"
+position = "5% 7%"
+
+[scratchpads.geogebra]
+animation = ""
+command = "geogebra"
+class = "geogebra"
+# /usr/bin/geogebra is a shell wrapper around electron, so the window's pid is
+# never the one pypr spawned.
+process_tracking = false
+lazy = true
+size = "60% 70%"
+position = "20% 15%"
+
+[scratchpads.geogebra.monitor.eDP-1]
+size = "90% 86%"
+position = "5% 7%"
+
+[scratchpads.calc]
+animation = ""
+command = "kitty --class calc python3"
+class = "calc"
+lazy = true
+size = "30% 40%"
+position = "35% 30%"
+
+[scratchpads.calc.monitor.eDP-1]
+size = "50% 50%"
+position = "25% 25%"
+
+[scratchpads.spell]
+animation = ""
+# close_on_child_death: kitty keeps the window when its child exits, which
+# leaves an empty frame behind if spell ever quits rather than hiding.
+command = "kitty --class spell -o close_on_child_death=yes ~/.config/hypr/scripts/spell"
+class = "spell"
+lazy = true
+# px, not %, to match the rofi words picker: that is 500px wide on either
+# monitor, so a percentage would not follow it.
+size = "500px 380px"
+position = "710px 350px"
+
+[scratchpads.spell.monitor.eDP-1]
+size = "500px 380px"
+position = "390px 210px"
+
+[scratchpads.pdfs]
+animation = ""
+command = "kitty --class pdfs -o close_on_child_death=yes ~/.config/hypr/scripts/pdfs"
+class = "pdfs"
+lazy = true
+# px, as spell: 8 rows where spell's 380px held rofi's 5 (48px a row); a quarter
+# narrower than the 1000px rofi pdfmode picker
+size = "750px 520px"
+position = "585px 280px"
+
+[scratchpads.pdfs.monitor.eDP-1]
+size = "750px 520px"
+position = "265px 140px"
+
+[wallpapers]
+# Not walls/ directly: this is the theme-filtered mirror of it that
+# hypr/scripts/wall-theme maintains, so `pypr wall next` (SUPER+M) and the
+# interval rotation only ever land on wallpapers suiting the active flavor.
+# thememode.sh re-syncs it and runs `pypr reload` when the flavor changes.
+path = "~/.cache/hypr/walls-current/"
+interval = 45  # change every hour
+command = "awww img --transition-bezier 0.5,1.19,.8,.4 --transition-type wipe --transition-duration 2 --transition-fps 75 \"[file]\" && notify-send 'Wallpaper Changed' -i \"[file]\" --app-name=Wallpaper"
+clear_command = "awww clear"
+extensions = ["jpg", "png", "gif", "jpeg"]

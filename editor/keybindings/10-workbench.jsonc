@@ -1,0 +1,124 @@
+[
+  // scroll keys go to neovim instead of the vscode-neovim ctrl handlers
+  {
+    "key": "ctrl+d",
+    "command": "-vscode-neovim.ctrl-d",
+    "when": "editorTextFocus && neovim.ctrlKeysNormal && neovim.init && neovim.mode != 'insert'",
+  },
+  {
+    "key": "ctrl+u",
+    "command": "-vscode-neovim.ctrl-u",
+    "when": "editorTextFocus && neovim.ctrlKeysNormal && neovim.init && neovim.mode != 'insert'",
+  },
+  {
+    "key": "ctrl+f",
+    "command": "-vscode-neovim.ctrl-f",
+    "when": "editorTextFocus && neovim.ctrlKeysNormal && neovim.init && neovim.mode != 'insert'",
+  },
+  {
+    "key": "ctrl+b",
+    "command": "-vscode-neovim.ctrl-b",
+    "when": "editorTextFocus && neovim.ctrlKeysNormal && neovim.init && neovim.mode != 'insert'",
+  },
+  {
+    "key": "ctrl+d",
+    "command": "vscode-neovim.send",
+    "when": "editorTextFocus && neovim.init && neovim.mode != insert || neovim.recording",
+    "args": "<C-D>",
+  },
+  {
+    "key": "ctrl+u",
+    "command": "vscode-neovim.send",
+    "when": "editorTextFocus && neovim.init && neovim.mode != insert || neovim.recording",
+    "args": "<C-U>",
+  },
+  {
+    "key": "ctrl+f",
+    "command": "vscode-neovim.send",
+    "when": "editorTextFocus && neovim.init && neovim.mode != insert || neovim.recording",
+    "args": "<C-F>",
+  },
+  {
+    "key": "ctrl+b",
+    "command": "vscode-neovim.send",
+    "when": "editorTextFocus && neovim.init && neovim.mode != insert || neovim.recording",
+    "args": "<C-B>",
+  },
+  // pane navigation like tmux.nvim: editor groups, sidebar, panel, terminal
+  { "key": "ctrl+h", "command": "workbench.action.navigateLeft" },
+  { "key": "ctrl+j", "command": "workbench.action.navigateDown" },
+  { "key": "ctrl+k", "command": "workbench.action.navigateUp" },
+  { "key": "ctrl+l", "command": "workbench.action.navigateRight" },
+  { "key": "ctrl+j", "command": "-workbench.action.togglePanel" },
+  // pane resizing like tmux.nvim's <A-h/j/k/l>: the key moves the border between the pane and the
+  // one beside it that way. The sidebar is leftmost and the panel at the bottom (the View Size
+  // commands resize the focused part; Width and Height always an editor group); an editor group
+  // that is not the last has another to its right
+  { "key": "alt+h", "command": "workbench.action.decreaseViewSize", "when": "sideBarFocus" },
+  { "key": "alt+l", "command": "workbench.action.increaseViewSize", "when": "sideBarFocus" },
+  {
+    "key": "alt+h",
+    "command": "workbench.action.increaseViewWidth",
+    "when": "!sideBarFocus && !panelFocus && activeEditorGroupLast",
+  },
+  {
+    "key": "alt+l",
+    "command": "workbench.action.decreaseViewWidth",
+    "when": "!sideBarFocus && !panelFocus && activeEditorGroupLast",
+  },
+  {
+    "key": "alt+h",
+    "command": "workbench.action.decreaseViewWidth",
+    "when": "!sideBarFocus && !panelFocus && !activeEditorGroupLast",
+  },
+  {
+    "key": "alt+l",
+    "command": "workbench.action.increaseViewWidth",
+    "when": "!sideBarFocus && !panelFocus && !activeEditorGroupLast",
+  },
+  { "key": "alt+k", "command": "workbench.action.increaseViewSize", "when": "panelFocus" },
+  { "key": "alt+j", "command": "workbench.action.decreaseViewSize", "when": "panelFocus" },
+  {
+    "key": "alt+k",
+    "command": "workbench.action.decreaseViewHeight",
+    "when": "!panelFocus && !sideBarFocus",
+  },
+  {
+    "key": "alt+j",
+    "command": "workbench.action.increaseViewHeight",
+    "when": "!panelFocus && !sideBarFocus",
+  },
+  // ]d / [d diagnostics in normal mode
+  {
+    "key": "] d",
+    "command": "editor.action.marker.next",
+    "when": "editorTextFocus && neovim.init && neovim.mode != 'insert'",
+  },
+  { "key": "alt+f8", "command": "-editor.action.marker.next", "when": "editorFocus" },
+  {
+    "key": "[ d",
+    "command": "editor.action.marker.prev",
+    "when": "editorTextFocus && neovim.init && neovim.mode != 'insert'",
+  },
+  { "key": "shift+alt+f8", "command": "-editor.action.marker.prev", "when": "editorFocus" },
+  { "key": "space -", "command": "workbench.action.terminal.focus", "when": "!inputFocus" },
+  { "key": "space /", "command": "workbench.action.quickOpen", "when": "!inputFocus" },
+  { "key": "space s /", "command": "workbench.action.quickOpen", "when": "!inputFocus" },
+  { "key": "space s g", "command": "workbench.action.findInFiles", "when": "!inputFocus" },
+  { "key": "space s k", "command": "workbench.action.openGlobalKeybindings", "when": "!inputFocus" },
+  { "key": "space l w", "command": "workbench.action.showAllSymbols", "when": "!inputFocus" },
+  { "key": "space :", "command": "workbench.action.showCommands", "when": "!inputFocus" },
+  { "key": "space ,", "command": "workbench.action.showAllEditors", "when": "!inputFocus" },
+  { "key": "space q", "command": "workbench.actions.view.toggleProblems", "when": "!inputFocus" },
+  { "key": "space t n", "command": "workbench.action.files.newUntitledFile", "when": "!inputFocus" },
+  { "key": "space ;", "command": "workbench.action.files.save", "when": "!inputFocus" },
+  { "key": "space z", "command": "workbench.action.files.saveAll", "when": "!inputFocus" },
+  { "key": "space g g", "command": "workbench.view.scm", "when": "!inputFocus" },
+  { "key": "space k k", "command": "workbench.action.tasks.runTask", "when": "!inputFocus" },
+  { "key": "space u b", "command": "workbench.action.toggleSidebarVisibility", "when": "!inputFocus" },
+  { "key": "space u p", "command": "workbench.action.togglePanel", "when": "!inputFocus" },
+  { "key": "space u m", "command": "workbench.action.toggleMaximizedPanel", "when": "!inputFocus" },
+  { "key": "space u a", "command": "workbench.action.toggleActivityBarVisibility", "when": "!inputFocus" },
+  { "key": "space u S", "command": "workbench.action.toggleStatusbarVisibility", "when": "!inputFocus" },
+  { "key": "space u z", "command": "workbench.action.toggleZenMode", "when": "!inputFocus" },
+]

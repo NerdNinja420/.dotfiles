@@ -1,0 +1,35 @@
+// Config
+@theme "~/.config/rofi/style.rasi"
+
+configuration {
+    modi:               "thememode";
+    show:               "thememode";
+    display-thememode:  "Catppuccin";
+}
+
+window {
+    location:           center;
+    anchor:             center;
+    fullscreen:         false;
+    border:             2px;
+    border-color:       @accent;
+    border-radius:      10px;
+    width:              380px;
+    x-offset:           0px;
+    y-offset:           0px;
+    enabled:            true;
+    margin:             0px;
+    padding:            0px;
+    cursor:             "default";
+    transparency:       "real";
+    background-color:   @background;
+}
+
+listview {
+    columns:            1;
+    lines:              4;
+}
+
+textbox-prompt-colon {
+    str:                "󰏘 ";
+}

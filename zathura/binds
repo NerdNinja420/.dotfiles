@@ -1,0 +1,8 @@
+# vim: filetype=zathurarc
+unmap f
+map f toggle_fullscreen
+map [fullscreen] f toggle_fullscreen
+# unmap a
+# map a toggle_statusbar
+
+map y feedkeys ":exec sh -c 'wl-copy -- \"$1\" && notify-send -a zathura -i org.pwmt.zathura -h string:desktop-entry:org.pwmt.zathura \"Copied path\" \"$1\"' sh $FILE<Return>"

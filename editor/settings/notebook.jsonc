@@ -1,0 +1,21 @@
+{
+  "jupyter.widgetScriptSources": ["jsdelivr.com", "unpkg.com"],
+  "notebook.scrolling.revealNextCellOnExecute": "none",
+  "notebook.lineNumbers": "on",
+  "jupyter.askForKernelRestart": false,
+  "notebook.cellToolbarLocation": {
+    "default": "right",
+    "jupyter-notebook": "right",
+  },
+  // also shows it over a cell's output; nbvim adds a fold button for the code and a clear button for
+  // the outputs (the outputs' fold button is drawn on them, in css/50-notebook.css)
+  "notebook.cellToolbarVisibility": "hover",
+  "neovim-codium.nbvim.foldOnOpen": true,
+  "neovim-codium.iw.always": true,
+  // Sage's %display latex also sends an HTML copy written for MathJax, which VSCodium's HTML
+  // renderer does not run; the LaTeX copy goes to the built-in KaTeX renderer instead.
+  "notebook.displayOrder": ["text/latex"],
+  // leaves school_venv as the only python env, so notebooks whose kernelspec matches nothing
+  // (plain "python3") still land on it
+  "jupyter.kernels.excludePythonEnvironments": ["/usr/bin/python", "/usr/bin/python3", "/usr/bin/python3.14"],
+}

@@ -1,0 +1,24 @@
+#compdef temp
+
+local -a types
+types=(
+  'java:Java project with JUnit and Eclipse .project/.classpath'
+  'c:C project: src/main.c, include/, Makefile, .clang-format, .clangd'
+  'c-raw:Just main.c, build/ and .clang-format'
+  'uno:Arduino Uno project'
+  'libuno:Arduino Uno static library'
+  'pico-arm:RP2350 bare-metal, Cortex-M33 (arm-none-eabi)'
+  'pico-arm-lib:RP2350 static library, Cortex-M33'
+  'pico-riscv:RP2350 bare-metal, Hazard3 RV32 (riscv64-elf)'
+  'pico-riscv-lib:RP2350 static library, Hazard3 RV32'
+  'pico-riscv-asm:RP2350 bare-metal in RV32 assembly, hello world'
+  'rn:React Native project with a generated android/'
+  'python:main.ipynb (sympy integral) and main.py (matplotlib plot)'
+  'python-sage:main.ipynb on the SageMath kernel (integral, plot, animation)'
+  'fpga:Nandland Go Board (iCE40 HX1K) Verilog, blinks LED1'
+)
+
+_arguments -s \
+  '(-h --help)'{-h,--help}'[show help]' \
+  '(-t --type)'{-t,--type}'[project type]:type:(($types))' \
+  '(-n --name)'{-n,--name}'[project name]:name:'

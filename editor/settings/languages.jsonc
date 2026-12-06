@@ -1,0 +1,85 @@
+{
+  "java.inlayHints.parameterNames.enabled": "none",
+  "markdown.preview.scrollEditorWithPreview": true,
+  "markdown.preview.scrollPreviewWithEditor": true,
+  "Lua.codeLens.enable": true,
+  "Lua.hint.enable": true,
+  "html.format.enable": true,
+  "json.format.enable": true,
+  "javascript.format.enable": true,
+  "redhat.telemetry.enabled": false,
+  "javascript.updateImportsOnFileMove.enabled": "always",
+  "typescript.updateImportsOnFileMove.enabled": "always",
+  "vue.updateImportsOnFileMove.enabled": true,
+  // basedpyright, as in nvim (custom/ext/lsp.lua); Open VSX's ms-python.python ships no Pylance
+  "python.languageServer": "None",
+  // basedpyright 1.40 answers diagnostic pulls for notebook cells with nothing, so cells
+  // showed no type errors; pushed diagnostics do reach them. Read only when the server starts.
+  "basedpyright.disablePullDiagnostics": true,
+  "basedpyright.analysis.typeCheckingMode": "standard",
+  "basedpyright.analysis.autoSearchPaths": true,
+  "basedpyright.analysis.useLibraryCodeForTypes": true,
+  "basedpyright.analysis.autoImportCompletions": true,
+  "clangd.arguments": ["--function-arg-placeholders=0"],
+  // notebook cells are formatted by the Ruff extension
+  "ruff.lineLength": 110,
+  "prettier.printWidth": 110,
+  "prettier.proseWrap": "preserve",
+  "prettier.embeddedLanguageFormatting": "off",
+  "svelte.enable-ts-plugin": true,
+  "[json]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "javascript.preferences.importModuleSpecifier": "relative",
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "typescript.preferences.importModuleSpecifier": "relative",
+  },
+  "[javascriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[vue]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[css]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[scss]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[less]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[html]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[yaml]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[markdown]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[graphql]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[handlebars]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+  },
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+  },
+  "gopls": {
+    "ui.semanticTokens": true,
+  },
+  "basedpyright.analysis.extraPaths": ["/home/nerdninja420/school/prog/<course>/lib"],
+  "python.defaultInterpreterPath": "/home/nerdninja420/.config/venvs/school_venv/bin/python",
+}

@@ -1,0 +1,6 @@
+[mgr]
+# The trailing comma keeps tombi from collapsing the array onto one line.
+prepend_keymap = [
+  { on = "<Esc>", run = "plugin smart-esc", desc = "Clear visual mode, selection, find, filter or search; quit if none" },
+  { on = "<Enter>", run = "plugin smart-enter", desc = "Enter the child directory, or open the file" },
+]

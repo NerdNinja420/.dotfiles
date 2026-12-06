@@ -1,0 +1,51 @@
+# to check if a snippet should expand 
+# accourding to there positsion and context
+global !p
+def math():
+    return vim.eval('vimtex#syntax#in_mathzone()') == '1'
+
+def comment(): 
+    return vim.eval('vimtex#syntax#in_comment()') == '1'
+
+def env(name):
+    [x,y] = vim.eval("vimtex#env#is_inside('" + name + "')") 
+    return x != '0' and x != '0'
+endglobal
+
+
+# norwegian ø
+snippet noo "norwegian" iA
+ø$0
+endsnippet
+
+# norwegian å
+snippet naa "norwegian" iA
+å$0
+endsnippet
+
+# norwegian æ
+snippet nee "norwegian" iA
+æ$0
+endsnippet
+
+# (eng: X) 
+snippet E "(eng: X)" w
+(eng: $1)$0
+endsnippet
+
+snippet \vs "\vspace{}" bA
+
+\vspace{${1:0.5cm}}
+$0
+endsnippet
+
+# boxed
+context "math()"
+snippet BOX "BOX" iA
+\Aboxed{${1:${VISUAL}}}$0
+endsnippet
+
+# input 
+snippet inp "input{}" bA
+\input{figures/${1:figure}.tex}$0
+endsnippet

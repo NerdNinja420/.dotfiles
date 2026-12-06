@@ -1,0 +1,23 @@
+[mgr]
+show_hidden = true
+
+# Everything goes through xdg-open, so mimeapps.list alone decides the app.
+[opener]
+open = [
+	{ run = '"$HOME/.config/yazi/open" %s1', desc = "xdg-open", for = "linux", block = true },
+]
+
+[open]
+rules = [
+	{ url = "*", use = [ "open", "reveal" ] },
+]
+
+[[plugin.prepend_fetchers]]
+url   = "*"
+run   = "git-ignored"
+group = "git-ignored"
+
+[[plugin.prepend_fetchers]]
+url   = "*/"
+run   = "git-ignored"
+group = "git-ignored"

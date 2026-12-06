@@ -1,0 +1,5 @@
+#compdef newnote
+
+_arguments \
+  '(-h --help)'{-h,--help}'[show help]' \
+  '1:note name:'

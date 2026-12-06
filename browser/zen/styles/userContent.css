@@ -1,0 +1,125 @@
+/* Zen about: pages — Catppuccin, Lavender accent.
+ *
+ * Same contract as userChrome.css: no color literals. The --ctp-* vars come
+ * from palette/catppuccin-<flavor>.css, registered as a USER_SHEET by
+ * autoconfig/zen.cfg. A USER_SHEET applies to content documents as well as
+ * chrome ones, which is why about: pages pick the palette up without this file
+ * ever being reloaded.
+ *
+ * The `@media (prefers-color-scheme: dark)` wrapper the macchiato-only version
+ * carried is gone: latte supplies light colors from the palette instead, and
+ * the wrapper would have suppressed the whole file under a light system theme.
+ */
+
+/* Common variables affecting all pages */
+@-moz-document url-prefix("about:") {
+  :root {
+    /* See the note in userChrome.css — same reason, about: pages only. */
+    color-scheme: var(--ctp-scheme) !important;
+    --in-content-page-color: var(--ctp-text) !important;
+    --color-accent-primary: var(--ctp-lavender) !important;
+    --color-accent-primary-hover: var(--ctp-lavender-hover) !important;
+    --color-accent-primary-active: var(--ctp-lavender-active) !important;
+    background-color: var(--ctp-base) !important;
+    --in-content-page-background: var(--ctp-base) !important;
+  }
+}
+
+/* Variables and styles specific to about:newtab and about:home */
+@-moz-document url("about:newtab"), url("about:home") {
+  :root {
+    --newtab-background-color: var(--ctp-base) !important;
+    --newtab-background-color-secondary: var(--ctp-surface0) !important;
+    --newtab-element-hover-color: var(--ctp-surface0) !important;
+    --newtab-text-primary-color: var(--ctp-text) !important;
+    --newtab-wordmark-color: var(--ctp-text) !important;
+  }
+
+  .icon {
+    color: var(--ctp-lavender) !important;
+  }
+
+  .search-wrapper .logo-and-wordmark .logo {
+    background: var(--ctp-logo) no-repeat center !important;
+    display: inline-block !important;
+    height: 82px !important;
+    width: 82px !important;
+    background-size: 82px !important;
+  }
+
+  @media (max-width: 609px) {
+    .search-wrapper .logo-and-wordmark .logo {
+      background-size: 64px !important;
+      height: 64px !important;
+      width: 64px !important;
+    }
+  }
+
+  .card-outer:is(:hover, :focus, .active):not(.placeholder) .card-title {
+    color: var(--ctp-lavender) !important;
+  }
+
+  .top-site-outer .search-topsite {
+    background-color: var(--ctp-blue) !important;
+  }
+
+  .compact-cards .card-outer .card-context .card-context-icon.icon-download {
+    fill: var(--ctp-green) !important;
+  }
+}
+
+/* Variables and styles specific to about:preferences */
+@-moz-document url-prefix("about:preferences") {
+  :root {
+    --zen-colors-tertiary: var(--ctp-mantle) !important;
+    --in-content-text-color: var(--ctp-text) !important;
+    --link-color: var(--ctp-lavender) !important;
+    --link-color-hover: var(--ctp-lavender-hover) !important;
+    --zen-colors-primary: var(--ctp-surface0) !important;
+    --in-content-box-background: var(--ctp-surface0) !important;
+    --zen-primary-color: var(--ctp-lavender) !important;
+  }
+
+  groupbox,
+  moz-card {
+    background: var(--ctp-base) !important;
+  }
+
+  button,
+  groupbox menulist {
+    background: var(--ctp-surface0) !important;
+    color: var(--ctp-text) !important;
+  }
+
+  .main-content {
+    background-color: var(--ctp-crust) !important;
+  }
+}
+
+/* Variables and styles specific to about:addons */
+@-moz-document url-prefix("about:addons") {
+  :root {
+    --zen-dark-color-mix-base: var(--ctp-mantle) !important;
+    --background-color-box: var(--ctp-base) !important;
+  }
+}
+
+/* Variables and styles specific to about:protections */
+@-moz-document url-prefix("about:protections") {
+  :root {
+    --zen-primary-color: var(--ctp-base) !important;
+    --social-color: var(--ctp-mauve) !important;
+    --coockie-color: var(--ctp-sky) !important;
+    --fingerprinter-color: var(--ctp-yellow) !important;
+    --cryptominer-color: var(--ctp-lavender) !important;
+    --tracker-color: var(--ctp-green) !important;
+    --in-content-primary-button-background-hover: var(--ctp-surface2) !important;
+    --in-content-primary-button-text-color-hover: var(--ctp-text) !important;
+    --in-content-primary-button-background: var(--ctp-surface1) !important;
+    --in-content-primary-button-text-color: var(--ctp-text) !important;
+  }
+
+  .card {
+    background-color: var(--ctp-surface0) !important;
+  }
+}

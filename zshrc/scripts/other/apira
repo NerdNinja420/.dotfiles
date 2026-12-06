@@ -1,0 +1,122 @@
+#!/usr/bin/env zsh
+# Options are mirrored in ../../completions/_apira and should be updated if affected by changes in the script.
+
+source ~/.config/zshrc/scripts/logging.sh
+
+local search_dir="." name_filter="" preset="" ask=false
+
+usage() {
+    echo -e "\033[1mapira\033[0m — activate a Python virtual environment\n"
+    echo -e "\033[1mUSAGE\033[0m"
+    echo -e "  apira [dir] [options]\n"
+    echo -e "\033[1mARGUMENTS\033[0m"
+    echo -e "  dir            Directory to search for venvs (default: .)\n"
+    echo -e "\033[1mOPTIONS\033[0m"
+    echo -e "  --name <name>  Activate env whose path contains <name>"
+    echo -e "  --N            Activate env by index (e.g. --1, --2)"
+    echo -e "  -a, --ask      Always show the list and prompt (disable auto-activate)"
+    echo -e "  -h, --help     Show this help"
+}
+
+# ─── Parse arguments ──────────────────────────────────────────────────────
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h|--help)
+            usage
+            return 0
+            ;;
+        -a|--ask)
+            ask=true
+            ;;
+        --name)
+            if [[ -z "$2" ]]; then
+                err "--name needs a value"
+                usage >&2
+                return 1
+            fi
+            shift
+            name_filter="$1"
+            ;;
+        --[0-9]*)
+            preset="${1#--}"
+            ;;
+        -*)
+            err "Unknown option: $1"
+            usage >&2
+            return 1
+            ;;
+        *)
+            search_dir="$1"
+            ;;
+    esac
+    shift
+done
+
+# ─── Find virtual environments ────────────────────────────────────────────
+local -a envs=()
+
+if [[ -f "$search_dir/bin/activate" ]]; then
+    envs=("$search_dir/bin/activate")
+else
+    while IFS= read -r line; do
+        [[ -n "$line" ]] && envs+=("$line")
+    done < <(find "$search_dir" -maxdepth 5 -type f -path "*/bin/activate" 2>/dev/null | sort)
+fi
+
+if [[ ${#envs} -eq 0 ]]; then
+    err "No virtual environments found in $search_dir"
+    return 1
+fi
+
+# ─── Resolve selection ────────────────────────────────────────────────────
+local choice=""
+
+if [[ -n "$name_filter" ]]; then
+    for (( i = 1; i <= ${#envs}; i++ )); do
+        local dir="${envs[$i]%/bin/activate}"
+        if [[ "$dir" == *"$name_filter"* ]]; then
+            choice="$i"
+            break
+        fi
+    done
+    if [[ -z "$choice" ]]; then
+        err "No environment matching '$name_filter'"
+        return 1
+    fi
+fi
+
+if [[ -z "$choice" && -n "$preset" ]]; then
+    choice="$preset"
+fi
+
+if [[ -z "$choice" ]]; then
+    if [[ ${#envs} -eq 1 && "$ask" == false ]]; then
+        choice=1
+    else
+        info "Found ${#envs} virtual environment(s):"
+        for (( i = 1; i <= ${#envs}; i++ )); do
+            local dir="${envs[$i]%/bin/activate}"
+            echo -e "  \033[1m${i}\033[0m  $dir"
+        done
+        echo
+        input "Select environment [1-${#envs}]:"
+        read -r choice
+    fi
+fi
+
+if ! [[ "$choice" =~ ^[0-9]+$ ]] || (( choice < 1 || choice > ${#envs} )); then
+    err "Invalid selection: $choice"
+    return 1
+fi
+
+# ─── Activate ─────────────────────────────────────────────────────────────
+local activate_path="${envs[$choice]}"
+info "Activating: ${activate_path%/bin/activate}"
+
+if source "$activate_path"; then
+    # info "Virtual environment activated"
+    cmd "which python3: $(which python)"
+else
+    err "Failed to activate virtual environment"
+    return 1
+fi

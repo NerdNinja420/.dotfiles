@@ -1,0 +1,8 @@
+#compdef apira
+
+_arguments -s \
+  '(-h --help)'{-h,--help}'[show help]' \
+  '(-a --ask)'{-a,--ask}'[always list and prompt]' \
+  '--name[activate env whose path contains name]:name:' \
+  '--1[activate env #1]' '--2[activate env #2]' '--3[activate env #3]' \
+  '1:directory to search:_directories'

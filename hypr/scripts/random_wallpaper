@@ -1,0 +1,30 @@
+#!/usr/bin/bash
+# random_wallpaper: set a random wallpaper matching the active theme.
+
+case ${1:-} in
+-h | --help)
+	cat <<'EOF'
+Usage: random_wallpaper
+
+Sets a random wallpaper from the set that suits the active Catppuccin flavor (see wall-theme), with awww's
+wipe transition, and sends a notification showing it. Exits 1 when wall-theme finds no wallpaper. Run by the
+rofi theme menu when the wallpaper on screen does not suit the new flavor.
+
+Examples:
+  change the wallpaper              `random_wallpaper`
+
+Options:
+  -h, --help                show this help
+EOF
+	exit 0
+	;;
+esac
+
+wallpaper=$("$HOME/.config/hypr/scripts/wall-theme" random)
+[[ -n "$wallpaper" ]] || exit 1
+
+awww img "$wallpaper" \
+	--transition-bezier 0.5,1.19,.8,.4 \
+	--transition-type wipe \
+	--transition-duration 2 \
+	--transition-fps 75 && notify-send "Wallpaper Changed" -i "$wallpaper" --app-name=Wallpaper

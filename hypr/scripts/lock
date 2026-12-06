@@ -1,0 +1,63 @@
+#!/bin/bash
+# lock: lock the screen with hyprlock.
+
+case ${1:-} in
+-h | --help)
+    cat <<'EOF'
+Usage: lock
+
+Locks the screen with hyprlock. Before locking it links the wallpaper on screen (from awww, or a random one
+from wall-theme when that fails) to ~/.cache/hypr/lock_wall, and the art of the playing track (from
+lock-media) to ~/.cache/hypr/lock_art, so the lock screen is right on its first frame. It prunes cached art
+older than 14 days and clears the failed-fetch markers, so art that failed once is fetched again. hyprlock is
+relaunched whenever it exits non-zero, so a crash never leaves the session locked with nothing drawing it.
+After the unlock it focuses the HDMI-A-1 monitor. Run by hypridle and the rofi power menu.
+
+Examples:
+  lock the screen                   `lock`
+
+Options:
+  -h, --help                show this help
+EOF
+    exit 0
+    ;;
+esac
+
+LOCK_WALL="$HOME/.cache/hypr/lock_wall"
+LOCK_ART="$HOME/.cache/hypr/lock_art"
+
+mkdir -p "$HOME/.cache/hypr"
+
+# Use whichever wallpaper awww is currently displaying, falling back to a random
+# theme-matched one if the query fails (e.g. awww-daemon not running).
+wall=$(awww query 2>/dev/null | grep -oP '(?<=image: ).+' | head -1)
+[[ -f "$wall" ]] || wall=$("$HOME/.config/hypr/scripts/wall-theme" random)
+[[ -n "$wall" ]] && ln -sf "$wall" "$LOCK_WALL"
+
+# Seed the image widget with the art of whatever is playing right now, so the
+# lockscreen is correct on the very first frame rather than after the widget's
+# first reload tick. lock-media resolves the art (or a placeholder) and prints
+# its path; hyprlock keeps it current from there via reload_cmd.
+art=$("$HOME/.local/bin/lock-media" art)
+[[ -s "$art" ]] && ln -sf "$art" "$LOCK_ART"
+
+# Prune the art cache here, once per lock, rather than from lock-media — that
+# runs every few seconds while locked and must not fork anything it can avoid.
+find "$HOME/.cache/hypr/lockart" -maxdepth 1 -type f ! -name 'placeholder.*' \
+    -mtime +14 -delete 2>/dev/null
+# Clear negative-fetch markers so a track whose art failed once (offline, a
+# transient 5xx) is retried on the next lock instead of being stuck on the
+# placeholder until the 14-day prune.
+rm -f "$HOME/.cache/hypr/lockart"/*.none "$HOME/.cache/hypr/lockart"/*.part
+
+# hyprlock segfaults in its exit/GPU-teardown path on this machine, and a crash
+# while the session is locked orphans the ext-session-lock — a frozen screen you
+# can only escape from another TTY. Relaunch it whenever it exits non-zero (a
+# crash or kill) so it re-grabs the lock automatically. A real unlock exits 0 and
+# breaks the loop. The sleep throttles a tight crash loop (e.g. during resume).
+while ! hyprlock; do
+    sleep 0.5
+done
+
+# Unlocked: back to the external monitor. Without one this only warns "monitor not found".
+hyprctl dispatch 'hl.dsp.focus({ monitor = "HDMI-A-1" })' >/dev/null 2>&1

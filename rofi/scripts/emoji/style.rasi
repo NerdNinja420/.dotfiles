@@ -1,0 +1,18 @@
+// Config
+@theme "~/.config/rofi/style.rasi"
+
+configuration {
+  modi:                       "emoji";
+  show:                       "emoji";
+  emoji-mode:                 "copy";
+  display-emoji:              "Emojis";
+  show-icons:                 true;
+}
+
+element-icon {
+  background-color:            transparent;
+  size:                        40px;
+  margin:                      -20;
+  cursor:                      inherit;
+}
+

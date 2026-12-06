@@ -1,0 +1,55 @@
+#!/usr/bin/env zsh
+# Options are mirrored in ../../completions/_mkmake and should be updated if affected by changes in the script.
+
+set -e
+set -o pipefail
+
+source ~/.config/zshrc/scripts/logging.sh
+
+TEMPLATES="$HOME/.config/zshrc/scripts/templates/makefile"
+
+usage() {
+  echo -e "\033[1mmkmake\033[0m — drop a prebuilt Makefile into the current directory\n"
+  echo -e "\033[1mUSAGE\033[0m"
+  echo -e "  mkmake <template>\n"
+  echo -e "\033[1mTEMPLATES\033[0m"
+  echo -e "  --java            Java project"
+  echo -e "  --c               C project"
+  echo -e "  --cpp             C++ project"
+  echo -e "  --uno             Arduino Uno project"
+  echo -e "  --libuno          Arduino Uno static library"
+  echo -e "  --pico-arm        RP2350 bare-metal, Cortex-M33 (arm-none-eabi)"
+  echo -e "  --pico-arm-lib    RP2350 static library, Cortex-M33"
+  echo -e "  --pico-riscv      RP2350 bare-metal, Hazard3 RV32 (riscv64-elf)"
+  echo -e "  --pico-riscv-lib  RP2350 static library, Hazard3 RV32"
+  echo -e "  --fpga            Nandland Go Board (iCE40 HX1K) via apio's toolchain\n"
+  echo -e "\033[1mOPTIONS\033[0m"
+  echo -e "  -h, --help        Show this help"
+}
+
+if (( $# != 1 )); then
+  err "Expected exactly one template, got $#"
+  usage >&2
+  exit 1
+fi
+
+case "$1" in
+  -h|--help)
+    usage
+    exit 0
+    ;;
+  --libuno|--uno|--java|--c|--cpp|--pico-arm|--pico-arm-lib|--pico-riscv|--pico-riscv-lib|--fpga)
+    if [[ -e Makefile ]]; then
+      err "Makefile already exists"
+      exit 1
+    fi
+    cp "$TEMPLATES/${1#--}.makefile" Makefile
+    ;;
+  *)
+    err "Unknown template: $1"
+    usage >&2
+    exit 1
+    ;;
+esac
+
+info "Makefile created."

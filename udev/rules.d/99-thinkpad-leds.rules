@@ -1,0 +1,15 @@
+# Make ThinkPad mute/mic-mute LED brightness files writable by the video group
+# so that user-space scripts can sync them with the PipeWire mute state.
+#
+# Installed (copied) by zshrc/setup/scripts/system_config.sh on the ThinkPad.
+ACTION!="add|change", GOTO="thinkpad_leds_end"
+SUBSYSTEM!="leds", GOTO="thinkpad_leds_end"
+
+KERNEL=="platform::mute", \
+    RUN+="/bin/chgrp video /sys/class/leds/%k/brightness", \
+    RUN+="/bin/chmod g+w /sys/class/leds/%k/brightness"
+KERNEL=="platform::micmute", \
+    RUN+="/bin/chgrp video /sys/class/leds/%k/brightness", \
+    RUN+="/bin/chmod g+w /sys/class/leds/%k/brightness"
+
+LABEL="thinkpad_leds_end"

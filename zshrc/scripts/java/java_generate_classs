@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# generate_sources.sh
+# Scans ./test/*.java files ending with "Test.java"
+# Generates corresponding ./src/*.java skeletons with class declaration
+
+TEST_DIR="./test"
+SRC_DIR="./src"
+
+mkdir -p "$SRC_DIR"
+
+# Loop over all *Test.java files in the test directory
+for testfile in "$TEST_DIR"/*Test.java; do
+    # Skip if no files match
+    [[ -e "$testfile" ]] || continue
+
+    # Get the base name without path
+    filename=$(basename "$testfile")
+    
+    # Remove the "Test" suffix
+    classname="${filename%Test.java}"
+
+    # Path to the new source file
+    srcfile="$SRC_DIR/$classname.java"
+
+    # Skip if file already exists
+    if [[ -f "$srcfile" ]]; then
+        echo "Skipping $classname.java (already exists)"
+        continue
+    fi
+
+    # Create the boilerplate class
+    cat > "$srcfile" <<EOF
+public class $classname {
+
+
+
+}
+EOF
+
+    echo "Generated $srcfile"
+done

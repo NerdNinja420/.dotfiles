@@ -1,0 +1,41 @@
+#!/usr/bin/env zsh
+# Options are mirrored in ../../completions/_mkcd and should be updated if affected by changes in the script.
+
+# Import logging funcs
+source ~/.config/zshrc/scripts/logging.sh
+
+usage() {
+  echo -e "\033[1mmkcd\033[0m — create a directory and cd into it\n"
+  echo -e "\033[1mUSAGE\033[0m"
+  echo -e "  mkcd <dir>\n"
+  echo -e "\033[1mARGUMENTS\033[0m"
+  echo -e "  dir            Directory to create (parents included) and enter\n"
+  echo -e "\033[1mOPTIONS\033[0m"
+  echo -e "  -h, --help     Show this help"
+}
+
+# ─── Parse arguments ──────────────────────────────────────────────────────
+case "${1:-}" in
+  -h|--help)
+    usage
+    return 0
+    ;;
+  "")
+    err "Please provide a directory name"
+    usage >&2
+    return 1
+    ;;
+  -*)
+    err "Unknown option: $1"
+    usage >&2
+    return 1
+    ;;
+esac
+
+if (( $# != 1 )); then
+  err "Expected exactly one directory, got $#"
+  usage >&2
+  return 1
+fi
+
+mkdir -p "$1" && cd "$1"

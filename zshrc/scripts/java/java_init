@@ -1,0 +1,104 @@
+#!/usr/bin/env zsh
+
+set -e
+set -o pipefail
+
+source ~/.config/zshrc/scripts/logging.sh
+
+show_help() {
+    echo "Usage: $0 [PROJECT_NAME] [SRC_DIR] [TEST_DIR] [BIN_DIR] [LIB_DIR]"
+    echo
+    echo "Defaults:"
+    echo "  PROJECT_NAME: my-java-project"
+    echo "  SRC_DIR:      src"
+    echo "  TEST_DIR:     test"
+    echo "  BIN_DIR:      build"
+    echo "  LIB_DIR:      lib"
+}
+
+for arg in "$@"; do
+    case $arg in
+        -h|--help)
+            show_help
+            exit 0
+            ;;
+    esac
+done
+
+EXERCISE_NUM=${1:-1}
+PROJECT_NAME=${2:-my-java-project}
+SRC_DIR=${3:-src}
+TEST_DIR=${4:-test}
+BIN_DIR=${5:-build}
+LIB_DIR=${6:-lib}
+
+info "Initializing Java project '$PROJECT_NAME'"
+
+cmd "Creating project directory"
+mkdir -p "$PROJECT_NAME"
+cd "$PROJECT_NAME"
+
+info "Working directory: $(pwd)"
+
+cmd "Creating directory structure"
+mkdir -p "$SRC_DIR" "$TEST_DIR" "$BIN_DIR" "$LIB_DIR"
+
+JUNIT_VERSION="1.10.2"
+JUNIT_JAR="junit-platform-console-standalone-${JUNIT_VERSION}.jar"
+JUNIT_URL="https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/${JUNIT_VERSION}/${JUNIT_JAR}"
+
+cmd "Downloading JUnit Platform Console"
+wget -P "$LIB_DIR" "$JUNIT_URL"
+info "Downloaded $JUNIT_JAR"
+
+cmd "Creating .project file"
+cat > .project <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<projectDescription>
+    <name>${PROJECT_NAME}</name>
+    <comment></comment>
+    <projects/>
+    <buildSpec/>
+    <natures>
+        <nature>org.eclipse.jdt.core.javanature</nature>
+    </natures>
+</projectDescription>
+EOF
+info ".project created"
+
+cmd "Creating .classpath file"
+cat > .classpath <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<classpath>
+    <classpathentry kind="src" path="${SRC_DIR}"/>
+    <classpathentry kind="src" path="${TEST_DIR}"/>
+    <classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER"/>
+EOF
+
+for jar in "$LIB_DIR"/*.jar; do
+    [ -f "$jar" ] && \
+    echo "    <classpathentry kind=\"lib\" path=\"$jar\"/>" >> .classpath && \
+    info "Added JAR to .classpath: $jar"
+done
+
+cat >> .classpath <<EOF
+    <classpathentry kind="output" path="${BIN_DIR}"/>
+</classpath>
+EOF
+info ".classpath created"
+
+# ─── Create Makefile ─────────────────────────────────────────────────────
+cmd "Creating Makefile"
+mkmake --java
+info "Makefile created"
+
+OPP_URL="<repo-url>"
+cmd "Cloning $OPP_URL"
+git clone --depth=1 "$OPP_URL"
+info "Cloned $OPP_URL"
+
+java_mystyle "$EXERCISE_NUM"
+
+info "Project '$PROJECT_NAME' setup complete ✅"
+
+

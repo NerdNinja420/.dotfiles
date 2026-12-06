@@ -1,0 +1,26 @@
+.monaco-workbench .part.sidebar .monaco-pane-view .pane > .pane-header h3.title,
+.monaco-workbench .part.sidebar > .title > .title-label h2 {
+  font-size: var(--vscode-workbench-sidebar-font-size) !important;
+}
+
+.part.editor > .content .editor-group-container > .title {
+  background: transparent !important;
+  border: none !important;
+}
+
+.part.editor > .content .editor-group-container > .title > *,
+.part.editor > .content .editor-group-container > .title::after {
+  visibility: hidden !important;
+}
+
+.monaco-list-rows {
+  background: transparent !important;
+}
+
+.monaco-list-row:hover {
+  background: rgba(0, 0, 0, 0.2) !important;
+}
+
+.notifications-toasts .monaco-list-row:hover {
+  background: none !important;
+}

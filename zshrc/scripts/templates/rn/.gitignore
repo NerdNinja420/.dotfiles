@@ -1,0 +1,20 @@
+node_modules/
+.watchmanconfig
+*.log
+npm-debug.*
+yarn-error.*
+.DS_Store
+*.tsbuildinfo
+.metro-health-check*
+
+# Build artifacts
+build/
+android/app/build/
+
+# Gradle — project-local home (build.sh sets GRADLE_USER_HOME here) + caches
+.gradle-home/
+.gradle/
+android/local.properties
+android/.cxx/
+android/.kotlin/
+.idea/

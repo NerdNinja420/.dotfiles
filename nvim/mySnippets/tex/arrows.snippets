@@ -1,0 +1,98 @@
+# to check if a snippet should expand 
+# accourding to there positsion and context
+global !p
+def math():
+    return vim.eval('vimtex#syntax#in_mathzone()') == '1'
+
+def comment(): 
+    return vim.eval('vimtex#syntax#in_comment()') == '1'
+
+def env(name):
+    [x,y] = vim.eval("vimtex#env#is_inside('" + name + "')") 
+    return x != '0' and x != '0'
+endglobal
+
+
+# rightarrow
+priority 100
+context "math()"
+snippet -> "to" iA
+\to 
+endsnippet
+
+priority 200
+context "math()"
+snippet <-> "leftrightarrow" iA
+\leftrightarrow
+endsnippet
+
+# implies
+context "math()"
+snippet ra "implies" Aw
+\Rightarrow
+endsnippet
+
+# implied by
+context "math()"
+snippet la "implied by" w
+\Leftarrow
+endsnippet
+
+# implies
+context "math()"
+snippet => "implies" Ai
+\Rightarrow
+endsnippet
+
+context "math()"
+snippet imp "implies" w
+\implies
+endsnippet
+
+context "math()"
+snippet nimp "not implies" w
+\nRightarrow
+endsnippet
+
+# implied by
+context "math()"
+snippet <= "implied by" Ai
+\Leftarrow
+endsnippet
+
+# implies and implied
+context "math()"
+snippet iff "iff" Ai 
+\longleftrightarrow $0
+endsnippet
+
+# definational equivalence
+context "math()"
+snippet iF "iFF" Ai 
+\Longleftrightarrow $0
+endsnippet
+
+# equal sign for align* env 
+snippet == "equals" iA
+&= $1 \\\\
+endsnippet
+
+# not equal sign for align* env 
+snippet != "not equals" wA
+\neq
+endsnippet
+
+# not equal sign for align* env 
+snippet neq "not equals" wA
+\neq
+endsnippet
+
+# smaller or equal symbol 
+snippet smor "leq" wA
+\le 
+endsnippet
+
+# greater or equal symbol
+snippet gror "geq" wA
+\ge 
+endsnippet

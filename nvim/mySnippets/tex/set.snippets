@@ -1,0 +1,316 @@
+# to check if a snippet should expand 
+# accourding to there positsion and context
+global !p
+def math():
+    return vim.eval('vimtex#syntax#in_mathzone()') == '1'
+
+def comment(): 
+    return vim.eval('vimtex#syntax#in_comment()') == '1'
+
+def env(name):
+    [x,y] = vim.eval("vimtex#env#is_inside('" + name + "')") 
+    return x != '0' and x != '0'
+endglobal
+
+# imiginary numbers
+context "math()"
+snippet '(?<!\\)\b(Re|Im)\b' "imiginary numbers" rwA
+\\`!p snip.rv = match.group(1)`($1)$0
+endsnippet 
+
+# for set 
+snippet SET "set" iA
+\\{ $1 \\}$0
+endsnippet
+
+# for a sequence
+context "math()"
+snippet SEQ "sequence" iA
+\\left\\{ ${1:a_n} \\right\\}^${2:\infty}_{${3:n=0}} $0
+endsnippet
+
+# for a sequence
+snippet SEQ "sequence" iA
+$\\left\\{ ${1:a_n} \\right\\}^${2:\infty}_{${3:n=0}}$ $0
+endsnippet
+
+# for a interval
+context "math()"
+snippet INT "interval" iA
+[${1:a}, ${2:b}]$0
+endsnippet
+
+# for a interval
+snippet INT "interval" iA
+$[${1:a}, ${2:b}]$$0
+endsnippet
+
+# euler thingy
+context "math"
+snippet ee "euler e" wA
+e^{i ${1:\theta}}$0
+endsnippet
+
+# for exponential form of imiginary numbers
+context "math()"
+snippet sR "exponential form of imiginary numbers" iA
+z = r e^{i \theta} $0
+endsnippet
+
+# diverse 'expr -> \expr'
+context "math()"
+snippet '(?<!\\)\b(times|cap|cup|in|nin|sup|inf|bmod|sim)\b' "expr -> \expr" rAw
+\\`!p snip.rv = match.group(1)` $0
+endsnippet 
+
+# diverse 'expr -> \expr{}'
+context "math()"
+snippet '(?<!\\)\b(pmod)\b' "expr -> \expr{}" rAw
+\\`!p snip.rv = match.group(1)`{$1}$0
+endsnippet 
+
+# modulo '\equiv'
+context "math()"
+snippet mod "\equiv" wA
+\equiv $0
+endsnippet
+
+# modulo '\nequiv'
+context "math()"
+snippet nmod "\equiv" wA
+\not\equiv $0
+endsnippet
+
+# binomial
+context "math()"
+snippet bi "\binom" wA
+\binom{$1}{$2}$0
+endsnippet
+
+# math caligraphy
+context "math()"
+snippet mcal "\mathcal" wA
+\mathcal{$1}$0
+endsnippet
+
+# faster one-symbol caligraphy
+snippet mcal "$\mathcal{X}$" wA
+$\mathcal{$1}$ $0
+endsnippet
+
+# math blackboard bold
+context "math()"
+snippet mbb "\mathbb" wA
+\mathbb{$1}$0
+endsnippet
+
+# logical `and` symbol
+context "math()"
+snippet and "\land -> logic AND" wA
+\land $0
+endsnippet
+
+# logical `or` symbol
+context "math()"
+snippet or "\lor -> logic OR" wA
+\lor $0
+endsnippet
+
+# negation symbol 
+context "math()"
+snippet not "negation" wA
+\neg $0
+endsnippet
+
+# logical `nq` symbol
+context "math()"
+snippet nq "\vee" wA
+\neq $0 
+endsnippet
+
+# logical NOR 
+context "math()"
+snippet nor "NOR" wA
+\downarrow $0
+endsnippet
+
+# logical NAND
+context "math()"
+snippet nand "NAND" wA
+\uparrow $0
+endsnippet
+
+# `subseteq` symbol
+context "math()"
+snippet sse "\subseteq" wA
+\subseteq $0 
+endsnippet
+
+# `not subseteq` symbol
+context "math()"
+snippet ssne "\nsubseteq" wA
+\nsubseteq $0 
+endsnippet
+
+# tuple symbol
+context "math()"
+snippet sT "tuple <>" wA
+\langle $1,$2 \rangle$3
+endsnippet
+
+# existense quantifier
+context "math()"
+snippet sE "exits" wA
+\exists ${1:y}\ $0
+endsnippet
+
+# universal quantifier
+context "math()"
+snippet forall "universal" wA
+\forall ${1:x}\ $0
+endsnippet
+
+# logical consequence
+context "math()"
+snippet sC "consequence" wA
+\vDash $0
+endsnippet
+
+# logical true (TOP)
+context "math()"
+snippet top "top" wA
+\top $0
+endsnippet
+
+# logical false (BOTTOM) 
+context "math()"
+snippet bot "bottom" wA
+\bot $0
+endsnippet
+
+# function mapping
+context "math()"
+snippet sF "f -> D : V" wA
+${1:f} : ${2:D} \to ${3:V} $0
+endsnippet
+
+# function mapping in text mode
+snippet sF "f -> D : V" wA
+$${1:f} : ${2:D} \to ${3:V}$$0
+endsnippet
+
+# env for direct proof
+snippet dp "direct proof" bA 
+\\begin{align*}
+    \\text{Fra oppgaven:} &\quad $1 \\\\
+    \\text{Antar:} &\quad $2 \\\\
+    \\text{Da følger:} &\quad $1 \land $2 \Rightarrow $3 \\\\
+\\end{align*} 
+$0
+endsnippet
+
+
+################# truth table #####################
+## for AND truth-table
+snippet and "AND block " wb
+and $1 and$0
+endsnippet
+
+# AND truth-table
+priority 10000
+snippet 'and(.*)and' "Truth table for and(A,B)" wr
+`!p
+import itertools
+
+inside = match.group(1).strip()
+atomics = [v.strip() for v in inside.split(",") if v.strip()]
+a, b = atomics
+lines = [
+    r"\begin{tabular}{c|c|c}",
+    f"${a}$ & ${b}$ & ${a} \\land {b}$ \\\\ \\hline",
+]
+for x, y in itertools.product([0, 1], repeat=2):
+    lines.append(f"{x} & {y} & {x & y} \\\\")
+lines.append(r"\end{tabular}")
+
+snip.rv = "\n".join(lines)
+`
+endsnippet
+
+## for OR truth-table
+snippet or "OR block " wb
+or $1 or$0
+endsnippet
+
+# OR truth-table
+priority 10000
+snippet 'or(.*)or' "Truth table for or(A,B)" wr
+`!p
+import itertools
+
+inside = match.group(1).strip()
+atomics = [v.strip() for v in inside.split(",") if v.strip()]
+a, b = atomics
+lines = [
+    r"\begin{tabular}{c|c|c}",
+    f"${a}$ & ${b}$ & ${a} \\vee {b}$ \\\\ \\hline",
+]
+for x, y in itertools.product([0, 1], repeat=2):
+    res = x | y   # bitwise OR on 0/1 -> 0 or 1
+    lines.append(f"{x} & {y} & {res} \\\\")
+lines.append(r"\end{tabular}")
+
+snip.rv = "\n".join(lines)
+`
+endsnippet
+
+## for imply truth-table
+snippet imp "OR block " wb
+imp $1 imp$0
+endsnippet
+
+# IMPLY truth-table
+priority 10000
+snippet 'imp(.*)imp' "Truth table for imp(A,B)" wr
+`!p
+import itertools
+
+inside = match.group(1).strip()
+atomics = [v.strip() for v in inside.split(",") if v.strip()]
+a, b = atomics
+lines = [
+    r"\begin{tabular}{c|c|c}",
+    f"${a}$ & ${b}$ & ${a} \\to {b}$ \\\\ \\hline",
+]
+for x, y in itertools.product([0, 1], repeat=2):
+    res = int((not x) or y)
+    lines.append(f"{x} & {y} & {res} \\\\")
+lines.append(r"\end{tabular}")
+
+snip.rv = "\n".join(lines)
+`
+endsnippet
+
+## NOT block 
+snippet not "NOT block " b
+not $1 not$0
+endsnippet
+
+# NOT truth-table
+priority 10000
+snippet 'not(.*)not' "Truth table for not(A)" wr
+`!p
+
+a = match.group(1).strip()
+lines = [
+    r"\begin{tabular}{c|c}",
+    f"${a}$ & $\\neg {a}$ \\\\ \\hline",
+]
+for x in [0, 1]:
+    res = int(not x)
+    lines.append(f"{x} & {res} \\\\")
+lines.append(r"\end{tabular}")
+snip.rv = "\n".join(lines)
+`
+endsnippet
+

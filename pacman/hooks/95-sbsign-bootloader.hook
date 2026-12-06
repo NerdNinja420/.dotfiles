@@ -1,0 +1,14 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/lib/systemd/boot/efi/systemd-bootx64.efi
+Target = usr/share/shim-signed/shimx64.efi
+Target = usr/share/shim-signed/mmx64.efi
+Target = usr/share/shim-signed/fbx64.efi
+
+[Action]
+Description = Installing shim and signed systemd-boot to the ESP...
+When = PostTransaction
+Exec = /usr/local/bin/sbsign-bootloader
+Depends = sbsigntools

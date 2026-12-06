@@ -1,0 +1,11 @@
+tags
+test.sh
+.luarc.json
+nvim
+
+spell/
+lazy-lock.json
+
+# Local plugins, each its own git repo (anchored: not lua/plugins/)
+/plugins/
+

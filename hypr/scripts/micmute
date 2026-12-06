@@ -1,0 +1,25 @@
+#!/bin/bash
+# micmute: toggle the microphone mute.
+
+case ${1:-} in
+-h | --help)
+    cat <<'EOF'
+Usage: micmute
+
+Toggles the mute of the default source through swayosd, which shows it on the OSD, and sets the ThinkPad
+mic-mute LED to match. Bound to the mic-mute key and SUPER+CTRL+mouse:281.
+
+Examples:
+  toggle the microphone mute        `micmute`
+
+Options:
+  -h, --help                show this help
+EOF
+    exit 0
+    ;;
+esac
+
+# Check state before the toggle to avoid a race with PipeWire propagation.
+muted=$(pactl get-source-mute @DEFAULT_SOURCE@ 2>/dev/null | grep -c 'yes')
+swayosd-client --input-volume mute-toggle
+echo $(( 1 - muted )) > /sys/class/leds/platform::micmute/brightness 2>/dev/null || true

@@ -1,0 +1,49 @@
+[
+  // the explorer takes neo-tree's keys
+  { "key": "j", "command": "list.focusDown", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "k", "command": "list.focusUp", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "g g", "command": "list.focusFirst", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "shift+g", "command": "list.focusLast", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "l", "command": "list.select", "when": "filesExplorerFocus && !inputFocus" },
+  // closes the folder, or on a file the folder it is in
+  { "key": "h", "command": "list.collapse", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "-", "command": "neotree.openSplit", "when": "filesExplorerFocus && !inputFocus" },
+  {
+    "key": "shift+\\",
+    "command": "neotree.openSplit",
+    "args": "right",
+    "when": "filesExplorerFocus && !inputFocus",
+  },
+  { "key": "shift+y", "command": "neotree.copyPath", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "shift+k", "command": "neotree.details", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "a", "command": "explorer.newFile", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "shift+a", "command": "explorer.newFolder", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "d", "command": "deleteFile", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "r", "command": "renameFile", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "y", "command": "filesExplorer.copy", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "x", "command": "filesExplorer.cut", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "p", "command": "filesExplorer.paste", "when": "filesExplorerFocus && !inputFocus" },
+  {
+    "key": "shift+r",
+    "command": "workbench.files.action.refreshFilesExplorer",
+    "when": "filesExplorerFocus && !inputFocus",
+  },
+  // <leader>e, where neovim is not running: the explorer, panels, an empty window
+  { "key": "space e", "command": "workbench.action.closeSidebar", "when": "filesExplorerFocus" },
+  {
+    "key": "space e",
+    "command": "workbench.files.action.showActiveFileInExplorer",
+    "when": "!inputFocus && !filesExplorerFocus && resourceScheme == 'file'",
+  },
+  {
+    "key": "space e",
+    "command": "neotree.openAtTop",
+    "when": "!inputFocus && !filesExplorerFocus && resourceScheme != 'file'",
+  },
+  // closing an editor can leave inputFocus set from neovim's removed textarea
+  {
+    "key": "space e",
+    "command": "neotree.openAtTop",
+    "when": "activeEditorGroupEmpty && !sideBarFocus && !panelFocus && !inQuickOpen",
+  },
+]

@@ -1,0 +1,52 @@
+#!/usr/bin/env zsh
+# Options are mirrored in ../../completions/_fm and should be updated if affected by changes in the script.
+
+# Import logging funcs
+source ~/.config/zshrc/scripts/logging.sh
+
+usage() {
+  echo -e "\033[1mfm\033[0m — preview a Markdown file as a PDF\n"
+  echo -e "\033[1mUSAGE\033[0m"
+  echo -e "  fm [options]\n"
+  echo -e "\033[1mDESCRIPTION\033[0m"
+  echo -e "  Pick a .md file below the current directory with fzf, compile it with"
+  echo -e "  pandoc into ./build, and open the result in Zathura. The PDF (and"
+  echo -e "  ./build, if empty) is removed once Zathura is closed.\n"
+  echo -e "\033[1mOPTIONS\033[0m"
+  echo -e "  -h, --help     Show this help"
+}
+
+# ─── Parse arguments ──────────────────────────────────────────────────────
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -h|--help)
+      usage
+      return 0
+      ;;
+    *)
+      err "Unknown option: $1"
+      usage >&2
+      return 1
+      ;;
+  esac
+  shift
+done
+
+local build_dir="./build"
+local file=$(find . -type f -name "*.md" | fzf --preview="bat --color=always {}" --height=40%)
+
+[[ -z "$file" ]] && return 0
+mkdir -p "$build_dir"
+
+local tmp_pdf="$build_dir/preview_$(date +%s).pdf"
+
+if pandoc "$file" -o "$tmp_pdf"; then
+  echo 
+  info "Compiled: $file → $tmp_pdf"
+  info "Opening in Zathura..."
+  (zathura -c ~/.config/catzat "$tmp_pdf" 2>/dev/null && rm -f "$tmp_pdf" && echo && info "Removed $tmp_pdf" && rmdir "$build_dir" 2>/dev/null) &!
+  return 0
+else
+  err "Pandoc failed to convert $file"
+  return 1
+fi

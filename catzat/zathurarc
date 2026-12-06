@@ -1,0 +1,3 @@
+include themes/current_theme
+include /home/nerdninja420/.config/zathura/binds
+include /home/nerdninja420/.config/zathura/options

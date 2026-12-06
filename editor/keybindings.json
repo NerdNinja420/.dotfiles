@@ -1,0 +1,423 @@
+// Built by setup.mjs from the parts next to it; edit those and run setup.mjs --build.
+// sha256 04ab20607bea843738add4144e33166daa1de496d3f336f9854a116eaa705f1c
+[
+  // ---- keybindings/10-workbench.jsonc
+  // scroll keys go to neovim instead of the vscode-neovim ctrl handlers
+  {
+    "key": "ctrl+d",
+    "command": "-vscode-neovim.ctrl-d",
+    "when": "editorTextFocus && neovim.ctrlKeysNormal && neovim.init && neovim.mode != 'insert'"
+  },
+  {
+    "key": "ctrl+u",
+    "command": "-vscode-neovim.ctrl-u",
+    "when": "editorTextFocus && neovim.ctrlKeysNormal && neovim.init && neovim.mode != 'insert'"
+  },
+  {
+    "key": "ctrl+f",
+    "command": "-vscode-neovim.ctrl-f",
+    "when": "editorTextFocus && neovim.ctrlKeysNormal && neovim.init && neovim.mode != 'insert'"
+  },
+  {
+    "key": "ctrl+b",
+    "command": "-vscode-neovim.ctrl-b",
+    "when": "editorTextFocus && neovim.ctrlKeysNormal && neovim.init && neovim.mode != 'insert'"
+  },
+  {
+    "key": "ctrl+d",
+    "command": "vscode-neovim.send",
+    "when": "editorTextFocus && neovim.init && neovim.mode != insert || neovim.recording",
+    "args": "<C-D>"
+  },
+  {
+    "key": "ctrl+u",
+    "command": "vscode-neovim.send",
+    "when": "editorTextFocus && neovim.init && neovim.mode != insert || neovim.recording",
+    "args": "<C-U>"
+  },
+  {
+    "key": "ctrl+f",
+    "command": "vscode-neovim.send",
+    "when": "editorTextFocus && neovim.init && neovim.mode != insert || neovim.recording",
+    "args": "<C-F>"
+  },
+  {
+    "key": "ctrl+b",
+    "command": "vscode-neovim.send",
+    "when": "editorTextFocus && neovim.init && neovim.mode != insert || neovim.recording",
+    "args": "<C-B>"
+  },
+  // pane navigation like tmux.nvim: editor groups, sidebar, panel, terminal
+  { "key": "ctrl+h", "command": "workbench.action.navigateLeft" },
+  { "key": "ctrl+j", "command": "workbench.action.navigateDown" },
+  { "key": "ctrl+k", "command": "workbench.action.navigateUp" },
+  { "key": "ctrl+l", "command": "workbench.action.navigateRight" },
+  { "key": "ctrl+j", "command": "-workbench.action.togglePanel" },
+  // pane resizing like tmux.nvim's <A-h/j/k/l>: the key moves the border between the pane and the
+  // one beside it that way. The sidebar is leftmost and the panel at the bottom (the View Size
+  // commands resize the focused part; Width and Height always an editor group); an editor group
+  // that is not the last has another to its right
+  { "key": "alt+h", "command": "workbench.action.decreaseViewSize", "when": "sideBarFocus" },
+  { "key": "alt+l", "command": "workbench.action.increaseViewSize", "when": "sideBarFocus" },
+  {
+    "key": "alt+h",
+    "command": "workbench.action.increaseViewWidth",
+    "when": "!sideBarFocus && !panelFocus && activeEditorGroupLast"
+  },
+  {
+    "key": "alt+l",
+    "command": "workbench.action.decreaseViewWidth",
+    "when": "!sideBarFocus && !panelFocus && activeEditorGroupLast"
+  },
+  {
+    "key": "alt+h",
+    "command": "workbench.action.decreaseViewWidth",
+    "when": "!sideBarFocus && !panelFocus && !activeEditorGroupLast"
+  },
+  {
+    "key": "alt+l",
+    "command": "workbench.action.increaseViewWidth",
+    "when": "!sideBarFocus && !panelFocus && !activeEditorGroupLast"
+  },
+  { "key": "alt+k", "command": "workbench.action.increaseViewSize", "when": "panelFocus" },
+  { "key": "alt+j", "command": "workbench.action.decreaseViewSize", "when": "panelFocus" },
+  {
+    "key": "alt+k",
+    "command": "workbench.action.decreaseViewHeight",
+    "when": "!panelFocus && !sideBarFocus"
+  },
+  {
+    "key": "alt+j",
+    "command": "workbench.action.increaseViewHeight",
+    "when": "!panelFocus && !sideBarFocus"
+  },
+  // ]d / [d diagnostics in normal mode
+  {
+    "key": "] d",
+    "command": "editor.action.marker.next",
+    "when": "editorTextFocus && neovim.init && neovim.mode != 'insert'"
+  },
+  { "key": "alt+f8", "command": "-editor.action.marker.next", "when": "editorFocus" },
+  {
+    "key": "[ d",
+    "command": "editor.action.marker.prev",
+    "when": "editorTextFocus && neovim.init && neovim.mode != 'insert'"
+  },
+  { "key": "shift+alt+f8", "command": "-editor.action.marker.prev", "when": "editorFocus" },
+  { "key": "space -", "command": "workbench.action.terminal.focus", "when": "!inputFocus" },
+  { "key": "space /", "command": "workbench.action.quickOpen", "when": "!inputFocus" },
+  { "key": "space s /", "command": "workbench.action.quickOpen", "when": "!inputFocus" },
+  { "key": "space s g", "command": "workbench.action.findInFiles", "when": "!inputFocus" },
+  { "key": "space s k", "command": "workbench.action.openGlobalKeybindings", "when": "!inputFocus" },
+  { "key": "space l w", "command": "workbench.action.showAllSymbols", "when": "!inputFocus" },
+  { "key": "space :", "command": "workbench.action.showCommands", "when": "!inputFocus" },
+  { "key": "space ,", "command": "workbench.action.showAllEditors", "when": "!inputFocus" },
+  { "key": "space q", "command": "workbench.actions.view.toggleProblems", "when": "!inputFocus" },
+  { "key": "space t n", "command": "workbench.action.files.newUntitledFile", "when": "!inputFocus" },
+  { "key": "space ;", "command": "workbench.action.files.save", "when": "!inputFocus" },
+  { "key": "space z", "command": "workbench.action.files.saveAll", "when": "!inputFocus" },
+  { "key": "space g g", "command": "workbench.view.scm", "when": "!inputFocus" },
+  { "key": "space k k", "command": "workbench.action.tasks.runTask", "when": "!inputFocus" },
+  { "key": "space u b", "command": "workbench.action.toggleSidebarVisibility", "when": "!inputFocus" },
+  { "key": "space u p", "command": "workbench.action.togglePanel", "when": "!inputFocus" },
+  { "key": "space u m", "command": "workbench.action.toggleMaximizedPanel", "when": "!inputFocus" },
+  { "key": "space u a", "command": "workbench.action.toggleActivityBarVisibility", "when": "!inputFocus" },
+  { "key": "space u S", "command": "workbench.action.toggleStatusbarVisibility", "when": "!inputFocus" },
+  { "key": "space u z", "command": "workbench.action.toggleZenMode", "when": "!inputFocus" },
+
+  // ---- keybindings/20-neo-tree.jsonc
+  // the explorer takes neo-tree's keys
+  { "key": "j", "command": "list.focusDown", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "k", "command": "list.focusUp", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "g g", "command": "list.focusFirst", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "shift+g", "command": "list.focusLast", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "l", "command": "list.select", "when": "filesExplorerFocus && !inputFocus" },
+  // closes the folder, or on a file the folder it is in
+  { "key": "h", "command": "list.collapse", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "-", "command": "neotree.openSplit", "when": "filesExplorerFocus && !inputFocus" },
+  {
+    "key": "shift+\\",
+    "command": "neotree.openSplit",
+    "args": "right",
+    "when": "filesExplorerFocus && !inputFocus"
+  },
+  { "key": "shift+y", "command": "neotree.copyPath", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "shift+k", "command": "neotree.details", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "a", "command": "explorer.newFile", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "shift+a", "command": "explorer.newFolder", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "d", "command": "deleteFile", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "r", "command": "renameFile", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "y", "command": "filesExplorer.copy", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "x", "command": "filesExplorer.cut", "when": "filesExplorerFocus && !inputFocus" },
+  { "key": "p", "command": "filesExplorer.paste", "when": "filesExplorerFocus && !inputFocus" },
+  {
+    "key": "shift+r",
+    "command": "workbench.files.action.refreshFilesExplorer",
+    "when": "filesExplorerFocus && !inputFocus"
+  },
+  // <leader>e, where neovim is not running: the explorer, panels, an empty window
+  { "key": "space e", "command": "workbench.action.closeSidebar", "when": "filesExplorerFocus" },
+  {
+    "key": "space e",
+    "command": "workbench.files.action.showActiveFileInExplorer",
+    "when": "!inputFocus && !filesExplorerFocus && resourceScheme == 'file'"
+  },
+  {
+    "key": "space e",
+    "command": "neotree.openAtTop",
+    "when": "!inputFocus && !filesExplorerFocus && resourceScheme != 'file'"
+  },
+  // closing an editor can leave inputFocus set from neovim's removed textarea
+  {
+    "key": "space e",
+    "command": "neotree.openAtTop",
+    "when": "activeEditorGroupEmpty && !sideBarFocus && !panelFocus && !inQuickOpen"
+  },
+
+  // ---- keybindings/30-nbvim.jsonc
+  // notebooks: enter runs the cell in place from normal mode; shift+enter folds its code, as on the cell list
+  { "key": "shift+enter", "command": "-notebook.cell.executeAndSelectBelow" },
+  {
+    "key": "shift+enter",
+    "command": "nbvim.fold",
+    "args": "editor",
+    "when": "notebookCellListFocused && editorTextFocus && neovim.mode != 'insert'"
+  },
+  {
+    "key": "enter",
+    "command": "notebook.cell.execute",
+    "when": "notebookCellListFocused && !notebookCellExecuting && notebookCellType == 'code' && editorTextFocus && neovim.mode != 'insert'"
+  },
+  // notebooks: esc/enter walk editor(normal) -> cell container -> scroll mode; see docs/nbvim.md
+  // From the editor, <Esc> goes to neovim, which clears a search highlight before leaving the cell
+  {
+    "key": "escape",
+    "command": "vscode-neovim.send",
+    "args": "<Esc>",
+    "when": "notebookEditorFocused && editorTextFocus && neovim.init && neovim.mode == 'normal'"
+  },
+  {
+    "key": "escape",
+    "command": "nbvim.escape",
+    "args": "container",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputFocused"
+  },
+  {
+    "key": "escape",
+    "command": "nbvim.escape",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused"
+  },
+  {
+    "key": "enter",
+    "command": "nbvim.enter",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputFocused"
+  },
+  {
+    "key": "enter",
+    "command": "nbvim.enter",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused"
+  },
+  // \ tops the code or output j/k are on, as it tops the cursor's line in an editor
+  {
+    "key": "\\",
+    "command": "nbvim.topCell",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputFocused"
+  },
+  {
+    "key": "\\",
+    "command": "nbvim.topCell",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused"
+  },
+  // on the cell list, <S-Enter> folds or unfolds what j/k are on, as za does
+  {
+    "key": "shift+enter",
+    "command": "nbvim.fold",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputFocused"
+  },
+  {
+    "key": "shift+enter",
+    "command": "nbvim.fold",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused"
+  },
+  {
+    "key": "j",
+    "command": "nbvim.down",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "k",
+    "command": "nbvim.up",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  // in an output (the mouse put focus there) j/k go on from it
+  {
+    "key": "j",
+    "command": "nbvim.down",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused"
+  },
+  {
+    "key": "k",
+    "command": "nbvim.up",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused"
+  },
+  // : opens neovim's command line also from the cell list and scroll mode, where no cell editor (so
+  // no neovim) has focus; :q, :w and the rest then act on the notebook
+  {
+    "key": "shift+;",
+    "command": "vscode-neovim.send",
+    "args": ":",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  // with the cell list focused, undo is the notebook's own: deleted, moved and added cells
+  {
+    "key": "u",
+    "command": "undo",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "ctrl+r",
+    "command": "redo",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  // za folds what j/k stopped on, like vim: the cell's code, or its output. nbvim queues it behind
+  // j/k, so it acts where they went however fast it follows them
+  { "key": "z a", "command": "nbvim.fold", "when": "notebookEditorFocused && !inputFocus" },
+  // zA folds and zR unfolds every cell's code and output; zA leaves empty outputs, which only a folded one
+  // shows, unfolded
+  { "key": "z shift+a", "command": "nbvim.foldAll", "when": "notebookEditorFocused && !inputFocus" },
+  {
+    "key": "z shift+r",
+    "command": "runCommands",
+    "args": { "commands": ["notebook.cell.expandAllCellInputs", "notebook.cell.expandAllCellOutputs"] },
+    "when": "notebookEditorFocused && !inputFocus"
+  },
+  // in an output the mouse clicked into, za folds that output
+  {
+    "key": "z a",
+    "command": "nbvim.fold",
+    "args": "output",
+    "when": "notebookEditorFocused && notebookOutputFocused && !notebookOutputInputFocused"
+  },
+  // <leader>j from the notebook's cell list, as a cell maps it in Neovim; all but js, which splits at the cursor and the cell list has none
+  {
+    "key": "space j a",
+    "command": "notebook.execute",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j k",
+    "command": "notebook.cell.executeCellsAbove",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j j",
+    "command": "notebook.cell.executeCellAndBelow",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j i",
+    "command": "notebook.cancelExecution",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j shift+r",
+    "command": "jupyter.restartkernel",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j shift+a",
+    "command": "jupyter.restartkernelandrunallcells",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j shift+k",
+    "command": "_notebook.selectKernel",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j g",
+    "command": "notebook.revealRunningCell",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j o",
+    "command": "notebook.cell.insertCodeCellBelow",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j shift+o",
+    "command": "notebook.cell.insertCodeCellAbove",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j shift+m",
+    "command": "notebook.cell.insertMarkdownCellBelow",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j m",
+    "command": "notebook.cell.changeToMarkdown",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j y",
+    "command": "notebook.cell.changeToCode",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j d",
+    "command": "notebook.cell.delete",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j c",
+    "command": "notebook.cell.copyDown",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j shift+j",
+    "command": "notebook.cell.joinBelow",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j ]",
+    "command": "notebook.cell.moveDown",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j [",
+    "command": "notebook.cell.moveUp",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j x",
+    "command": "notebook.cell.clearOutputs",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j shift+x",
+    "command": "notebook.clearAllCellsOutputs",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j shift+s",
+    "command": "notebook.cell.toggleOutputScrolling",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j v",
+    "command": "jupyter.openVariableView",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  },
+  {
+    "key": "space j e",
+    "command": "jupyter.notebookeditor.export",
+    "when": "notebookEditorFocused && !inputFocus && !notebookOutputInputFocused"
+  }
+]

@@ -1,0 +1,13 @@
+#compdef note sprog sproj
+
+local -a opts
+local target_dir
+
+case $service in
+  note) target_dir="$HOME/school/notes" ;;
+  sprog) target_dir="$HOME/school/prog" ;;
+  sproj) target_dir="$HOME/school/proj" ;;
+esac
+
+opts=($(~/.config/zshrc/programs/navigator/target/release/ayran --complete "$target_dir" "${(@)words[2,CURRENT]}"))
+compadd -S '' -a opts

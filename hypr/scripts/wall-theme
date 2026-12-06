@@ -1,0 +1,138 @@
+#!/usr/bin/bash
+# wall-theme: which wallpapers suit the active Catppuccin flavor.
+
+set -u
+
+case ${1:-} in
+-h | --help)
+    cat <<'EOF'
+Usage: wall-theme [sync|dir|list|random]
+
+The single answer to "which wallpapers suit the active Catppuccin flavor", so the rofi picker, the keybind,
+the lock screen and the startup wallpaper all agree. Every wallpaper in ~/.config/hypr/walls is classified
+once by average brightness (one ffmpeg decode per image, redone only when walls/ changes) into a dark and a
+bright set. Latte, the only light flavor, gets the bright set; frappe, macchiato and mocha get the dark one.
+When the active set is empty, every wallpaper in walls/ is used.
+
+Examples:
+  print a random matching wallpaper `wall-theme random`
+  aim a picker at the matching set  `wall-theme dir`
+
+Options:
+  -h, --help                show this help
+  sync                      mirror the active set into ~/.cache/hypr/walls-current as symlinks, for
+                            consumers that only take a directory (pypr's wallpapers plugin, the rofi picker)
+  dir                       sync, then print the walls-current directory
+  list                      print the matching wallpapers, one per line
+  random                    print one random matching wallpaper (the default)
+
+Files:
+  ~/.local/share/nvim/catppuccin-flavor    the active flavor; macchiato when it is missing
+  ~/.cache/hypr/{dark,bright}_walls        the two sets; walls_classified stamps when they were built
+EOF
+    exit 0
+    ;;
+esac
+
+WALLS_DIR="$HOME/.config/hypr/walls"
+CACHE_DIR="$HOME/.cache/hypr"
+DARK_CACHE="$CACHE_DIR/dark_walls"
+BRIGHT_CACHE="$CACHE_DIR/bright_walls"
+STAMP="$CACHE_DIR/walls_classified"
+CURRENT_DIR="$CACHE_DIR/walls-current"
+FLAVOR_FILE="$HOME/.local/share/nvim/catppuccin-flavor"
+DEFAULT_FLAVOR="macchiato"
+THRESHOLD=100 # 0-255 avg brightness; below = dark, above = bright
+
+mkdir -p "$CACHE_DIR"
+
+_find_walls() {
+    find "$WALLS_DIR" -maxdepth 1 -type f \
+        \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.gif' \)
+}
+
+# Reclassify only when walls/ has changed (a file was added or removed). The
+# stamp file is what's compared, not one of the caches: a collection that lands
+# entirely on one side of the threshold leaves the other cache empty, and keying
+# off an empty cache would force a full ffmpeg sweep on every single call.
+_rebuild_caches() {
+    if [[ -f "$STAMP" && ! "$WALLS_DIR" -nt "$STAMP" ]]; then
+        return
+    fi
+
+    : >"$DARK_CACHE"
+    : >"$BRIGHT_CACHE"
+
+    _classify() {
+        local img="$1" b
+        b=$(ffmpeg -i "$img" -vf "scale=1:1,format=gray" -frames:v 1 \
+            -f rawvideo pipe:1 2>/dev/null | od -An -tu1 | tr -d ' \n')
+        [[ -z "$b" ]] && return
+        if ((b < THRESHOLD)); then
+            printf '%s\n' "$img" >>"$DARK_CACHE"
+        else
+            printf '%s\n' "$img" >>"$BRIGHT_CACHE"
+        fi
+    }
+    export -f _classify
+    export DARK_CACHE BRIGHT_CACHE THRESHOLD
+
+    _find_walls | xargs -P "$(nproc)" -I{} bash -c '_classify "$@"' _ {}
+
+    touch "$STAMP"
+}
+
+_active_cache() {
+    local flavor
+    flavor="$(cat "$FLAVOR_FILE" 2>/dev/null || echo "$DEFAULT_FLAVOR")"
+    if [[ "$flavor" == "latte" ]]; then
+        printf '%s\n' "$BRIGHT_CACHE"
+    else
+        printf '%s\n' "$DARK_CACHE"
+    fi
+}
+
+# Wallpapers matching the active flavor, skipping cache entries whose file was
+# renamed or deleted. Falls back to the whole walls/ directory when the flavor's
+# set turns out to be empty, so nothing downstream is ever handed an empty list.
+_active_list() {
+    local cache wall found=0
+    cache="$(_active_cache)"
+
+    if [[ -f "$cache" ]]; then
+        while IFS= read -r wall; do
+            [[ -f "$wall" ]] || continue
+            printf '%s\n' "$wall"
+            found=1
+        done <"$cache"
+    fi
+
+    ((found)) || _find_walls
+}
+
+# Mirror the active set into a stable directory as symlinks. The links keep the
+# original filenames, which is what the rofi picker shows as entry labels.
+_sync_dir() {
+    local wall
+    mkdir -p "$CURRENT_DIR"
+    find "$CURRENT_DIR" -maxdepth 1 -type l -delete
+    while IFS= read -r wall; do
+        ln -sf "$wall" "$CURRENT_DIR/${wall##*/}"
+    done < <(_active_list)
+}
+
+_rebuild_caches
+
+case "${1:-random}" in
+sync) _sync_dir ;;
+dir)
+    _sync_dir
+    printf '%s\n' "$CURRENT_DIR"
+    ;;
+list) _active_list ;;
+random) _active_list | shuf -n1 ;;
+*)
+    printf 'usage: %s {sync|dir|list|random}\n' "${0##*/}" >&2
+    exit 2
+    ;;
+esac

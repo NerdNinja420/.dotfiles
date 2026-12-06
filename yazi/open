@@ -1,0 +1,13 @@
+#!/bin/sh
+# xdg-open for yazi. In generic mode (Hyprland) xdg-open runs the app in the calling terminal and
+# waits, so only terminal apps (nvim) run in the foreground; GUI apps are detached so yazi stays usable.
+f=$1
+app=$(xdg-mime query default "$(xdg-mime query filetype "$f")")
+dirs="${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+IFS=:
+for d in $dirs; do
+  if [ -n "$app" ] && grep -qs '^Terminal=true' "$d/applications/$app"; then
+    exec xdg-open "$f"
+  fi
+done
+setsid -f xdg-open "$f" >/dev/null 2>&1

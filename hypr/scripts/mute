@@ -1,0 +1,25 @@
+#!/bin/bash
+# mute: toggle the speaker mute.
+
+case ${1:-} in
+-h | --help)
+    cat <<'EOF'
+Usage: mute
+
+Toggles the mute of the default sink through swayosd, which shows it on the OSD, and sets the ThinkPad
+mute LED to match. Bound to the mute key and SUPER+CTRL+mouse:280.
+
+Examples:
+  toggle the speaker mute           `mute`
+
+Options:
+  -h, --help                show this help
+EOF
+    exit 0
+    ;;
+esac
+
+# Check state before the toggle to avoid a race with PipeWire propagation.
+muted=$(pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -c 'yes')
+swayosd-client --output-volume mute-toggle
+echo $(( 1 - muted )) > /sys/class/leds/platform::mute/brightness 2>/dev/null || true

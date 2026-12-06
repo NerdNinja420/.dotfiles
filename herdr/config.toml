@@ -1,0 +1,109 @@
+onboarding = false
+
+[theme]
+# Draws with the host terminal's palette, which thememode.sh switches with the Catppuccin flavor
+name = "terminal"
+
+[keys]
+# The same keys as tmux/conf/binds.conf, plus the tmux defaults it relied on
+prefix = "ctrl+o"
+detach = "prefix+d"
+
+copy_mode = "prefix+v"
+
+new_tab = "prefix+c"
+rename_tab = ["prefix+comma", "prefix+shift+t"]
+previous_tab = "prefix+h"
+next_tab = "prefix+l"
+move_tab_previous = "prefix+<"
+move_tab_next = "prefix+>"
+close_tab = "prefix+shift+q"
+
+split_vertical = ["prefix+|", "prefix+\\"]
+split_horizontal = "prefix+minus"
+close_pane = "prefix+q"
+
+# tmux-sessionx
+goto = ["prefix+space", "prefix+g"]
+
+# Panes move with <C-hjkl> and resize with <M-hjkl> through scripts/vim-aware, as tmux.nvim did;
+# prefix+h/l are the tabs, as in tmux.
+focus_pane_left = ""
+focus_pane_down = ""
+focus_pane_up = ""
+focus_pane_right = ""
+
+# In the sidebar (prefix+w): j/k go through its rows, <C-hjkl> back out to the panes. A script cannot
+# open the sidebar, so <C-h> at the leftmost pane does not reach it.
+navigate_workspace_up = ["up", "k"]
+navigate_workspace_down = ["down", "j"]
+navigate_pane_left = "ctrl+h"
+navigate_pane_down = "ctrl+j"
+navigate_pane_up = "ctrl+k"
+navigate_pane_right = "ctrl+l"
+
+[[keys.command]]
+key = "ctrl+h"
+type = "shell"
+command = '"$HOME/.config/herdr/scripts/vim-aware" focus left ctrl+h'
+
+[[keys.command]]
+key = "ctrl+j"
+type = "shell"
+command = '"$HOME/.config/herdr/scripts/vim-aware" focus down ctrl+j'
+
+[[keys.command]]
+key = "ctrl+k"
+type = "shell"
+command = '"$HOME/.config/herdr/scripts/vim-aware" focus up ctrl+k'
+
+[[keys.command]]
+key = "ctrl+l"
+type = "shell"
+command = '"$HOME/.config/herdr/scripts/vim-aware" focus right ctrl+l'
+
+[[keys.command]]
+key = "alt+h"
+type = "shell"
+command = '"$HOME/.config/herdr/scripts/vim-aware" resize left alt+h'
+
+[[keys.command]]
+key = "alt+j"
+type = "shell"
+command = '"$HOME/.config/herdr/scripts/vim-aware" resize down alt+j'
+
+[[keys.command]]
+key = "alt+k"
+type = "shell"
+command = '"$HOME/.config/herdr/scripts/vim-aware" resize up alt+k'
+
+[[keys.command]]
+key = "alt+l"
+type = "shell"
+command = '"$HOME/.config/herdr/scripts/vim-aware" resize right alt+l'
+
+[[keys.command]]
+key = "prefix+p"
+type = "shell"
+description = "paste the clipboard"
+command = 'herdr pane send-text "$HERDR_ACTIVE_PANE_ID" "$(wl-paste --no-newline)"'
+
+# tmux-fzf-url
+[[keys.command]]
+key = "prefix+u"
+type = "popup"
+description = "open a URL from the pane"
+width = "70%"
+height = "50%"
+command = '''herdr pane read "$HERDR_ACTIVE_PANE_ID" --source recent-unwrapped --lines 2000 | grep -oE 'https?://[^][:space:]<>"()]+' | sed 's/[.,;:!?]*$//' | awk '!seen[$0]++' | fzf --tac | xargs -r setsid -f xdg-open'''
+
+[terminal]
+new_cwd = "follow"
+
+[ui]
+# tmux's c makes the tab at once, without asking for a name
+prompt_new_tab_name = false
+tab_bar_position = "top"
+# tmux-style dividers between panes, no frame around them
+pane_outer_borders = false
+pane_gaps = false

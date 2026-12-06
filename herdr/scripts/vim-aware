@@ -1,0 +1,11 @@
+#!/bin/sh
+# What tmux.nvim's is_vim bindings did in tmux (tmux/conf/binds.conf): with nvim in the focused pane the key
+# goes to it, and nvim hands the move back at its edge (nvim/lua/custom/herdr.lua); otherwise herdr acts.
+#   vim-aware focus|resize left|down|up|right <key>
+action=$1 direction=$2 key=$3
+pane=$HERDR_ACTIVE_PANE_ID
+
+if herdr pane process-info --pane "$pane" | grep -qE '"name":"(n?vim|view)"'; then
+  exec herdr pane send-keys "$pane" "$key"
+fi
+exec herdr pane "$action" --pane "$pane" --direction "$direction"

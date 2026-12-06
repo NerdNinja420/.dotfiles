@@ -1,0 +1,15 @@
+{
+  "terminal.integrated.minimumContrastRatio": 1,
+  "terminal.integrated.tabs.enabled": true,
+  "terminal.integrated.smoothScrolling": true,
+  "terminal.integrated.cursorBlinking": true,
+  "terminal.integrated.stickyScroll.enabled": false,
+  "terminal.integrated.cursorStyle": "line",
+  "terminal.integrated.gpuAcceleration": "on",
+  "terminal.integrated.shellIntegration.suggestEnabled": true,
+  "terminal.integrated.enableImages": true,
+  "terminal.external.linuxExec": "kitty",
+  "terminal.integrated.defaultProfile.linux": "zsh",
+  "terminal.explorerKind": "external",
+  "terminal.integrated.env.linux": {},
+}

@@ -1,0 +1,137 @@
+#!/bin/bash
+# xwayland-pos-fix: place XWayland windows that override their window rules.
+
+case ${1:-} in
+-h | --help)
+  cat <<'EOF'
+Usage: xwayland-pos-fix
+
+Places XWayland windows whose own ConfigureRequest overrides the placement from Hyprland's window rules.
+It listens on Hyprland's event socket for new windows of the classes it handles, currently only the Android
+emulator ("Emulator"). The phone frame is moved to the top-right corner of its monitor, without resizing it,
+and moved back while the emulator keeps moving it; the emulator's toolbar is left to dock to the frame, and
+its other windows, the dialogs, are centered. Runs until killed and reconnects when the socket drops (after
+hyprctl reload, for instance). Started once by autostart.lua: a second copy would place every window twice.
+
+Examples:
+  start the listener                `xwayland-pos-fix &`
+
+Options:
+  -h, --help                show this help
+
+Files:
+  /tmp/xwayland-pos-fix.log   every window seen and every move made
+EOF
+  exit 0
+  ;;
+esac
+
+RULES=(
+  "Emulator"
+)
+
+get_socks() {
+  local sig
+  sig=$(ls /run/user/${UID}/hypr/ 2>/dev/null | head -1)
+  SOCK="/run/user/${UID}/hypr/${sig}/.socket.sock"
+  SOCK2="/run/user/${UID}/hypr/${sig}/.socket2.sock"
+}
+
+LOG=/tmp/xwayland-pos-fix.log
+
+log() { echo "[$(date +%T)] $*" >> "$LOG"; }
+
+dispatch() {
+  printf '%s' "$1" | socat - "UNIX-CONNECT:$SOCK" >/dev/null 2>&1
+}
+
+# Read "<x> <y> <w> <h>" for a window address from a clients-json blob.
+win_geom() {
+  jq -r --arg a "0x${1}" \
+    '.[]|select(.address==$a)|"\(.at[0]) \(.at[1]) \(.size[0]) \(.size[1])"' <<<"$2"
+}
+
+# Snap the phone frame to the top-right of whatever monitor it's on, using the
+# size the emulator picked for itself. We do NOT resize it: the emulator owns
+# its window size (WM resizes get overridden, and on scaled monitors they get
+# rescaled and overflow the screen). We only reposition.
+#
+# The emulator issues its own ConfigureRequest ~1s after mapping (and again
+# while the AVD cold-boots), which resets our placement — so reassert a few
+# times until it stops drifting.
+place_phone() {
+  local addr="$1" info x y w h mon mon_x mon_y mon_w tx ty stable=0 i
+  for ((i = 0; i < 10; i++)); do
+    info=$(hyprctl -j clients 2>/dev/null)
+    read -r x y w h < <(win_geom "$addr" "$info")
+    [[ -z "$w" ]] && { log "phone $addr gone — stop reasserting"; return; }
+
+    mon=$(jq -r --arg a "0x${addr}" '.[]|select(.address==$a)|.monitor' <<<"$info")
+    read -r mon_x mon_y mon_w < <(hyprctl -j monitors 2>/dev/null \
+      | jq -r --argjson m "$mon" '.[]|select(.id==$m)|"\(.x) \(.y) \(.width/.scale)"')
+
+    tx=$(awk -v mx="$mon_x" -v mw="$mon_w" -v w="$w" 'BEGIN{printf "%d", mx+mw-w-30}')
+    ty=$(awk -v my="$mon_y" 'BEGIN{printf "%d", my+50}')
+
+    # Tolerate a couple px: the emulator's window size jitters by ~1px, which
+    # would otherwise shift the target and keep us nudging back and forth.
+    if (( x >= tx - 2 && x <= tx + 2 && y == ty )); then
+      # Two consecutive in-place checks = the emulator has stopped fighting us.
+      (( ++stable >= 2 )) && { log "phone settled at ${x},${y}"; return; }
+    else
+      stable=0
+      dispatch "$(printf '/dispatch hl.dsp.focus({ window = "address:0x%s" })' "$addr")"
+      dispatch "$(printf '/dispatch hl.dsp.window.move({ x = %s, y = %s })' "$tx" "$ty")"
+      log "phone -> ${tx},${ty} on monitor $mon (size ${w}x${h})"
+    fi
+    sleep 0.4
+  done
+}
+
+move_window() {
+  local addr="$1"
+  sleep 0.8
+
+  local info title
+  info=$(hyprctl -j clients 2>/dev/null)
+  title=$(jq -r --arg a "0x${addr}" '.[]|select(.address==$a)|.title' <<<"$info")
+
+  log "move_window addr=$addr title='$title'"
+
+  if [[ "$title" == Android\ Emulator\ -\ * ]]; then
+    place_phone "$addr"
+  elif [[ "$title" == "Emulator" ]]; then
+    # The thin control toolbar auto-docks to the phone frame's edge; leave it be.
+    log "toolbar window — leaving to auto-dock"
+  else
+    log "centering dialog window ('$title')"
+    dispatch "$(printf '/dispatch hl.dsp.focus({ window = "address:0x%s" })' "$addr")"
+    dispatch '/dispatch hl.dsp.window.center()'
+  fi
+}
+
+while true; do
+  get_socks
+  [[ -S "$SOCK2" ]] || { sleep 2; continue; }
+
+  socat -u "UNIX-CONNECT:$SOCK2" STDOUT 2>/dev/null | while IFS= read -r line; do
+    # openwindow>>addr,workspace,class,title
+    [[ "$line" != openwindow\>\>* ]] && continue
+    payload="${line#openwindow>>}"
+    addr="${payload%%,*}"
+    rest="${payload#*,}"
+    rest="${rest#*,}"
+    class="${rest%%,*}"
+
+    log "openwindow: addr=$addr class='$class'"
+    for rule_class in "${RULES[@]}"; do
+      if [[ "$class" == "$rule_class" ]]; then
+        log "matched rule '$rule_class' — spawning move_window"
+        move_window "$addr" &
+        break
+      fi
+    done
+  done
+
+  sleep 1
+done

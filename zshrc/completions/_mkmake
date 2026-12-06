@@ -1,0 +1,16 @@
+#compdef mkmake
+
+_arguments \
+  '(-h --help)'{-h,--help}'[show help]' \
+  '1:template:((
+    --java\:"Java project"
+    --c\:"C project"
+    --cpp\:"C++ project"
+    --uno\:"Arduino Uno project"
+    --libuno\:"Arduino Uno static library"
+    --pico-arm\:"RP2350 bare-metal, Cortex-M33"
+    --pico-arm-lib\:"RP2350 static library, Cortex-M33"
+    --pico-riscv\:"RP2350 bare-metal, Hazard3 RV32"
+    --pico-riscv-lib\:"RP2350 static library, Hazard3 RV32"
+    --fpga\:"Nandland Go Board (iCE40 HX1K)"
+  ))'

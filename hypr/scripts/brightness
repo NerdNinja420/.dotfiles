@@ -1,0 +1,91 @@
+#!/bin/bash
+# brightness: step the focused monitor's brightness.
+
+case ${1:-} in
+-h | --help)
+    cat <<'EOF'
+Usage: brightness up|down
+
+Steps the brightness of the focused monitor and shows the new level on the swayosd OSD. The laptop panel goes
+through swayosd, 5% a step. An HDMI monitor has no backlight device, so it is set over DDC/CI with ddcutil, 1%
+a step; rapid keypresses are debounced so DDC writes do not queue up. Bound to the brightness keys.
+
+Examples:
+  brighter                          `brightness up`
+  dimmer                            `brightness down`
+
+Options:
+  -h, --help                show this help
+  up                        raise the brightness one step
+  down                      lower the brightness one step (so does any other argument, or none)
+
+Files:
+  /tmp/hypr-ddc-bus         the HDMI monitor's I2C bus, detected once
+  /tmp/hypr-ddc-brightness  the HDMI brightness, cached so a keypress skips the slow DDC read;
+                            hypridle removes it after sleep
+EOF
+    exit 0
+    ;;
+esac
+
+ACTION=$1
+INTERNAL_STEP=5
+HDMI_STEP=1
+
+# hyprctl monitors is fast; avoid jq by parsing the plain-text output with grep+awk.
+FOCUSED=$(hyprctl monitors 2>/dev/null | awk '/^Monitor/{name=$2} /focused: yes/{print name; exit}')
+
+if [[ "$FOCUSED" != *"HDMI"* ]]; then
+    # swayosd writes to sysfs and shows the OSD in one call.
+    if [[ "$ACTION" == "up" ]]; then
+        swayosd-client --brightness "+$INTERNAL_STEP"
+    else
+        swayosd-client --brightness "-$INTERNAL_STEP"
+    fi
+    exit 0
+fi
+
+# --- External HDMI via DDC ---
+# Bus number and current brightness are cached to avoid slow DDC reads on every keypress.
+# flock debounces rapid keypresses: if a setvcp is already in flight, skip the DDC write;
+# the cache is still updated so the next keypress starts from the right value.
+
+STEP=$HDMI_STEP
+BUS_CACHE=/tmp/hypr-ddc-bus
+BR_CACHE=/tmp/hypr-ddc-brightness
+DDC_LOCK=/tmp/hypr-ddc.lock
+
+if [[ ! -f "$BUS_CACHE" ]]; then
+    ddcutil detect --brief 2>/dev/null | awk '
+        /I2C bus/ { bus = $0; gsub(/.*i2c-/, "", bus); gsub(/[^0-9].*/, "", bus) }
+        /HDMI/    { print bus; exit }
+    ' > "$BUS_CACHE"
+fi
+BUS=$(< "$BUS_CACHE")
+[[ -z "$BUS" ]] && exit 1
+
+if [[ ! -f "$BR_CACHE" ]]; then
+    ddcutil -b "$BUS" getvcp 10 --brief --sleep-multiplier 0.1 2>/dev/null \
+        | awk '{print $4}' > "$BR_CACHE"
+fi
+CURRENT=$(< "$BR_CACHE")
+[[ -z "$CURRENT" || ! "$CURRENT" =~ ^[0-9]+$ ]] && exit 1
+
+if [[ "$ACTION" == "up" ]]; then
+    NEW=$(( CURRENT + STEP > 100 ? 100 : CURRENT + STEP ))
+else
+    NEW=$(( CURRENT - STEP < 0 ? 0 : CURRENT - STEP ))
+fi
+echo "$NEW" > "$BR_CACHE"
+
+swayosd-client \
+    --monitor "$FOCUSED" \
+    --custom-icon display-brightness-symbolic \
+    --custom-progress "$(echo "scale=2; $NEW/100" | bc)" \
+    --custom-progress-text "${NEW}%"
+
+exec 9>"$DDC_LOCK"
+if flock -n 9; then
+    ddcutil -b "$BUS" setvcp 10 "$NEW" --sleep-multiplier 0.1 --noverify
+    flock -u 9
+fi

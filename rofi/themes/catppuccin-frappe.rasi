@@ -1,0 +1,13 @@
+* {
+  background:       #303446CC;
+  foreground:       #C6D0F5FF;
+  accent:           #BABBF169;
+  highlight-match:  bold #E78284FF;
+  background-tb:    #51576DFF;
+  border-tb:        #414559FF;
+  selected:         linear-gradient(to right, #414559FF, #BABBF169);
+  button:           linear-gradient(#949CBBFF);
+  button-selected:  linear-gradient(#BABBF169);
+  active:           linear-gradient(to right, #81C8BEFF, #A6D189FF);
+  urgent:           #E78284FF;
+}

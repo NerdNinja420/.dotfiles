@@ -1,0 +1,302 @@
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% Use Helvetica (closest to Arial in LaTeX)
+\usepackage[scaled]{helvet}
+\renewcommand\familydefault{\sfdefault}
+
+% to be able to use "\autoref"
+\usepackage{hyperref}
+
+% to decrease the spacing between \item-s of itemize env
+\usepackage{enumitem}
+\setlist[itemize]{itemsep=0.5pt, parsep=3pt}
+\setlist[enumerate]{itemsep=0.5pt, parsep=3pt}
+
+% Math packages
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools} % fixes & extends amsmath
+\usepackage{physics}   % optional: for \dv, \pdv, etc.
+\usepackage{bm} %bold math symbols
+
+% Layout
+\usepackage{geometry}
+\geometry{a4paper,
+  top=3cm,
+  bottom=3cm,
+  left=2cm,
+  right=2cm,
+  headsep=2cm,
+  footskip=-1cm
+}
+
+% Paragraph style
+% \setlength{\parskip}{0.8em}
+\setlength{\parindent}{0pt}
+
+% graphics
+\usepackage{tikz}
+\usepackage{tkz-euclide}  % For nice angle marks
+\usepackage{float} % Exact figure placment
+\usepackage{pgfplots}
+\usetikzlibrary{patterns, arrows.meta, positioning, shapes, matrix}
+\usepgfplotslibrary{statistics, fillbetween}
+\pgfplotsset{compat=1.18}
+
+\usepackage{import}
+\usepackage{xifthen}
+\usepackage{pdfpages}
+\usepackage{transparent}
+
+\newcommand{\incfig}[1]{%
+  \def\svgwidth{0.5\columnwidth}
+  \import{./figures/}{#1.pdf_tex}
+}
+
+% For box around Definition, Theorem, etc.
+\usepackage{mdframed}
+\mdfsetup{skipabove=1em,skipbelow=0em,innerbottommargin=1.5em, innertopmargin=0.5em}
+\theoremstyle{definition}
+
+% Boxed theorem-like environments
+\newmdtheoremenv[nobreak=true]{definition}{Definition}
+\newmdtheoremenv[nobreak=true]{property}{Property}
+\newmdtheoremenv[nobreak=true]{corollary}{Corollary}
+\newmdtheoremenv[nobreak=true]{lemma}{Lemma}
+\newmdtheoremenv[nobreak=true]{proposition}{Proposition}
+\newmdtheoremenv[nobreak=true]{theorem}{Theorem}
+\newmdtheoremenv[nobreak=true]{law}{Law}
+\newmdtheoremenv[nobreak=true]{postulate}{Postulate}
+\newmdtheoremenv[nobreak=true]{conclusion}{Conclusion}
+\newmdtheoremenv[nobreak=true]{bonus}{Bonus}
+\newmdtheoremenv[nobreak=true]{conjecture}{Conjecture}
+% Working rules: sign conventions, free-body diagram rules, "always do this" statements
+% that are not laws. Named rulebox because \rule is a LaTeX kernel command.
+\newmdtheoremenv[nobreak=true]{rulebox}{Rule}
+\newmdtheoremenv[nobreak=true]{method}{Method}
+
+% Unboxed environments (unnumbered)
+\newtheorem*{recap}{Recap}
+\newtheorem*{intermezzo}{Intermezzo}
+\newtheorem*{notation}{Notation}
+\newtheorem*{observation}{Observation}
+\newtheorem*{exercise}{Exercise}
+\newtheorem*{remark}{Remark}
+\newtheorem*{practical}{Practical Note}
+\newtheorem*{problem}{Problem}
+\newtheorem*{terminology}{Termonology}
+\newtheorem*{application}{Application}
+\newtheorem*{example}{Example}
+\newtheorem*{solution}{Solution}
+\newtheorem*{question}{Question}
+\newtheorem*{previouslyseen}{As previously seen}
+\newtheorem*{note}{Note}
+\newtheorem*{observe}{Observe}
+\newtheorem*{intuition}{Intuition}
+\newtheorem*{merk}{Merk}
+% The how behind a formula that appeared in the box above it: the computation that produces it (solving the
+% ODE, inverting the transform), not a proof. When to use one: style.md, "Derivations".
+\newtheorem*{derivation}{Derivation}
+
+% A center opening a theorem body would swallow the head (centering it) and drop the space after it;
+% starting the paragraph first keeps the head on its own left-aligned line.
+\makeatletter
+\AddToHook{env/center/before}{\if@inlabel\leavevmode\fi}
+\AddToHook{env/lstlisting/before}{\if@inlabel\leavevmode\fi}
+\makeatother
+
+% Breathing room between a table's horizontal rules and the rows next to them (header rule to first
+% row, last row to bottom rule). Only tabular is touched, so \hline in math arrays (matrices) is not.
+\makeatletter
+\newlength{\tablerulepad}
+\setlength{\tablerulepad}{3pt}
+\AtBeginDocument{\let\@orighline\hline}
+\def\@paddedhline{\noalign{\vskip\tablerulepad}\@orighline\noalign{\vskip\tablerulepad}}
+\AddToHook{env/tabular/begin}{\let\hline\@paddedhline}
+\AddToHook{env/tabular*/begin}{\let\hline\@paddedhline}
+\makeatother
+
+% -----------------------------
+% Code highlighting
+% -----------------------------
+% Blocks: \begin{lstlisting}[language=RISCV] (or C, CUDA, Verilog). Instructions in tables:
+% \asm{addi rd, rs1, imm} colours the mnemonic and the registers. Prose keeps plain \texttt.
+% Palette: Catppuccin Latte, the light flavour of the Macchiato theme nvim's treesitter uses, with
+% the same roles (function = mnemonic, parameter = register, keyword = directive/keyword). zathura's
+% recolor with keephue inverts lightness but keeps hue, so on screen these come out as Macchiato.
+\usepackage{listings}
+\definecolor{codefn}{HTML}{1E66F5}    % blue: mnemonics
+\definecolor{codereg}{HTML}{E64553}   % maroon: registers, builtins
+\definecolor{codekw}{HTML}{8839EF}    % mauve: keywords, directives
+\definecolor{codetype}{HTML}{DF8E1D}  % yellow: types
+\definecolor{codecom}{HTML}{7C7F93}   % overlay2: comments
+\definecolor{codestr}{HTML}{40A02B}   % green: strings
+\lstdefinelanguage{RISCV}{
+  sensitive=true,
+  alsoletter={.},
+  morekeywords=[1]{.text,.data,.rodata,.bss,.section,.globl,.global,.word,.half,.byte,.asciz,.ascii,
+      .string,.align,.balign,.space,.zero,.equ,.set},
+  morekeywords=[4]{
+      add,addi,sub,and,andi,or,ori,xor,xori,not,neg,sll,slli,srl,srli,sra,srai,slt,slti,sltu,sltiu,
+      lui,auipc,lb,lbu,lh,lhu,lw,lwu,ld,sb,sh,sw,sd,beq,bne,blt,bge,bltu,bgeu,bgt,ble,bgtu,bleu,
+      beqz,bnez,jal,jalr,j,jr,ret,call,tail,li,la,mv,nop,mul,mulh,mulhu,mulhsu,div,divu,rem,remu,
+      lr.w,sc.w,lr.d,sc.d,amoswap.w,amoadd.w,fence,fence.i,ecall,ebreak,sret,mret,wfi,sfence.vma,
+      csrr,csrw,csrrw,csrrs,csrrc,csrrwi,csrrsi,csrrci,flw,fsw,fld,fsd,fadd.s,fsub.s,fmul.s,fdiv.s,
+      fadd.d,fsub.d,fmul.d,fdiv.d,fsqrt.s,fsqrt.d,fmv.s,fmv.d,feq.s,flt.s,fle.s,feq.d,flt.d,fle.d,
+      fcvt.w.s,fcvt.s.w,fcvt.w.d,fcvt.d.w,fmadd.s,fmadd.d,vsetvli,vle64.v,vse64.v,vfmul.vf,vfadd.vv,
+      vfmacc.vf,vld,vst,vfmul,vfadd,seqz,snez,sltz,sgtz},
+  morekeywords=[2]{
+      x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15,x16,x17,x18,x19,x20,x21,x22,x23,x24,
+      x25,x26,x27,x28,x29,x30,x31,zero,ra,sp,gp,tp,fp,t0,t1,t2,t3,t4,t5,t6,s0,s1,s2,s3,s4,s5,s6,s7,
+      s8,s9,s10,s11,a0,a1,a2,a3,a4,a5,a6,a7,f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13,f14,f15,
+      f16,f17,f18,f19,f20,f21,f22,f23,f24,f25,f26,f27,f28,f29,f30,f31,v0,v1,v2,v3,v4,v5,v6,v7,v8},
+  morecomment=[l]{\#},
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+}
+% C with its types split out from the keywords, as treesitter does; language=C picks this dialect.
+\lstdefinelanguage[notes]{C}[ANSI]{C}{
+  deletekeywords={int,char,void,double,float,long,short,unsigned,signed},
+  morekeywords=[3]{int,char,void,double,float,long,short,unsigned,signed,size_t,bool},
+}
+\lstset{defaultdialect=[notes]C}
+\lstdefinelanguage{CUDA}[notes]{C}{
+  morekeywords={__global__,__device__,__shared__},
+  morekeywords=[2]{blockIdx,blockDim,threadIdx,gridDim},
+}
+\lstdefinestyle{notes}{
+  basicstyle=\ttfamily\small,
+  keywordstyle=[1]\color{codekw},
+  keywordstyle=[2]\color{codereg},
+  keywordstyle=[3]\color{codetype},
+  keywordstyle=[4]\color{codefn},
+  commentstyle=\color{codecom}\itshape,
+  stringstyle=\color{codestr},
+  columns=fixed,
+  basewidth=0.53em,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  xleftmargin=1em,
+  aboveskip=0.6em,
+  belowskip=0.6em,
+}
+\lstset{style=notes}
+
+\ExplSyntaxOn
+\tl_new:N \l__notes_asm_tl
+\NewDocumentCommand \asm { m }
+  {
+    \tl_set:Nn \l__notes_asm_tl {#1}
+    \regex_replace_all:nnN
+      { \b(x(?:3[01]|[12][0-9]|[0-9])|f(?:3[01]|[12][0-9]|[0-9])|zero|ra|sp|gp|tp|fp|t[0-6]|s(?:1[01]|[0-9])|a[0-7]|rd|rs1|rs2|rs|rt)\b }
+      { \cB\{\c{color}\cB\{codereg\cE\}\1\cE\} }
+      \l__notes_asm_tl
+    \regex_replace_once:nnN
+      { \A([a-z][a-z0-9.]*) }
+      { \cB\{\c{color}\cB\{codefn\cE\}\1\cE\} }
+      \l__notes_asm_tl
+    \texttt{ \tl_use:N \l__notes_asm_tl }
+  }
+\ExplSyntaxOff
+
+% Make proof heading bold
+\renewcommand{\proofname}{\textbf{Proof}}
+
+% what should "\autoref" show
+\providecommand*{\lemmaautorefname}{Lemma}
+\providecommand*{\definitionautorefname}{Definition}
+\providecommand*{\propertyautorefname}{Property}
+\providecommand*{\corollaryautorefname}{Corollary}
+
+% -----------------------------
+% Lecture command
+% -----------------------------
+\makeatletter % allow use of %in the command declaration
+\usepackage{xifthen}
+\def\testdateparts#1{\dateparts#1\relax}
+\def\dateparts#1 #2 #3 #4 #5\relax{
+  \marginpar{\small\textsf{\mbox{#1 #2 #3 #5}}}
+}
+
+\def\@lecture{}%
+\newcommand{\lecture}[3]{
+  \ifthenelse{\isempty{#3}}{%
+    \def\@lecture{Forelesning #1}%
+  }{%
+    \def\@lecture{Forelesning #1: #3}%
+  }%
+  \subsection*{\@lecture}
+  \marginpar{\small\textsf{\mbox{#2}}}
+}
+
+% These are the fancy headers
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+
+% Header: lecture title at top left, nothing on right
+\fancyhead[LO,LE]{\@lecture} % Left odd, left even
+\fancyhead[RO,RE]{}          % Right side empty
+
+% Footer: page number at bottom left, nothing on right
+\fancyfoot[RE,RO]{\thepage}  % Left even, left odd
+\fancyfoot[LE,LO]{}          % Right side empty
+\fancyfoot[C]{\leftmark}     % Center chapter name
+
+\makeatother
+
+% Shortcuts for number sets
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\U}{\mathbb{U}}
+\DeclareMathOperator{\lcm}{lcm}
+\DeclareMathOperator{\arsinh}{arsinh}   % inverse hyperbolic sine
+\DeclareMathOperator{\arcosh}{arcosh}   % inverse hyperbolic cosine
+\DeclareMathOperator{\artanh}{artanh}   % inverse hyperbolic tangent
+\DeclareMathOperator{\arcoth}{arcoth}   % inverse hyperbolic cotangent
+\DeclareMathOperator{\Span}{Span}
+\DeclareMathOperator{\Col}{Col}
+\DeclareMathOperator{\ran}{Ran}
+\DeclareMathOperator{\Nul}{Null}
+\DeclareMathOperator{\Row}{Row}
+
+\DeclareMathOperator{\Ker}{Ker}
+\renewcommand{\ker}{\Ker}
+
+% Statistics
+\newcommand{\E}{\text{E}}
+\newcommand{\Var}{\text{Var}}
+\newcommand{\Cov}{\text{Cov}}
+
+% -----------------------------
+% Figure cache
+% -----------------------------
+% Each tikzpicture is compiled once to its own PDF and reused until its own code
+% changes. Needs -shell-escape, which ~/.latexmkrc supplies; without it the cache is
+% skipped and every picture is drawn inline as before, so the document still compiles.
+\usetikzlibrary{external}
+\newif\ifshellescape\shellescapefalse
+\directlua{if status.shell_escape == 1 then tex.sprint("\\shellescapetrue") end}
+\ifshellescape
+  % latexmk compiles into an aux directory, so every relative path this run writes
+  % lands there. The cache directory has to be created inside it, and the sub-compiles
+  % that build the pictures have to be pointed at the same place, or the main run
+  % writes its checksums somewhere it will never look for the finished PDFs.
+  \directlua{
+    local d = status.output_directory
+    if d == nil or d == "" then d = "." end
+    os.execute("mkdir -p '" .. d .. "/tikz'")
+  }
+  \edef\tikzcacheoutdir{\directlua{
+    local d = status.output_directory
+    if d ~= nil and d ~= "" then tex.sprint("-output-directory=" .. d) end
+  }}
+  \tikzexternalize[prefix=tikz/]
+  \tikzset{external/system call={lualatex \tikzexternalcheckshellescape
+      \tikzcacheoutdir\space -halt-on-error -interaction=batchmode
+      -jobname "\image" "\texsource"}}
+\fi
